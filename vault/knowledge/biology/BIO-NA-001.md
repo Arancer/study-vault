@@ -25,6 +25,9 @@ review_last_qualified: null
 review_last_variant: null
 review_recent_results: []
 review_mastery: new
+provenance: drafted
+source_refs: []
+provenance_note: "AI 整理起始卡；待补证据"
 ---
 # DNA 与 RNA 的基本区别
 

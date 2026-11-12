@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import re
+import shutil
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
@@ -16,6 +19,10 @@ JST = timezone(timedelta(hours=9))
 INTERVALS = [0, 1, 3, 7, 14, 30, 60]
 RESULTS = {"correct", "wrong", "assisted", "skipped"}
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+RAW_LEAF = re.compile(r"^(?P<day>[0-9]{2})-[A-Za-z0-9][A-Za-z0-9_-]*-(?P<sha8>[0-9a-f]{8})$")
+RAW_FIELDS = {"url", "author", "published", "fetched_at", "sha256", "license", "origin", "note"}
+# These four existing AI starting cards retain active status during migration.
+LEGACY_DRAFTED_IDS = {"CHEM-MOL-001", "CHEM-DENSITY-001", "BIO-NA-001", "BIO-DNA-002"}
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -236,14 +243,176 @@ def rebuild(root):
     return len(notes)
 
 
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def raw_root(root):
+    root = Path(root).resolve()
+    vault = root / "vault"
+    raw = vault / "raw"
+    if vault.is_symlink() or raw.is_symlink() or not raw.resolve().is_relative_to(root):
+        raise ValueError("raw must be inside the repository, without symlink directories")
+    return raw
+
+
+def unique_json(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def read_raw_source(directory, raw):
+    parts = directory.relative_to(raw).parts
+    leaf = RAW_LEAF.fullmatch(parts[-1]) if len(parts) == 3 else None
+    if not leaf or not re.fullmatch(r"[0-9]{4}", parts[0]) or not re.fullmatch(r"[0-9]{2}", parts[1]):
+        raise ValueError(f"Invalid raw source directory: {directory}")
+    stored_date = date(int(parts[0]), int(parts[1]), int(leaf["day"]))
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError(f"raw source must be a real directory: {directory}")
+    meta_path = directory / "meta.json"
+    if meta_path.is_symlink() or not meta_path.is_file():
+        raise ValueError(f"Missing meta.json or invalid metadata file: {directory}")
+    entries = list(directory.iterdir())
+    sources = [p for p in entries if p.name.startswith("source.") and len(p.name) > len("source.")]
+    if len(sources) != 1 or sources[0].is_symlink() or not sources[0].is_file():
+        raise ValueError(f"raw requires exactly one source file: {directory}")
+    if len(entries) != 2:
+        raise ValueError(f"Unexpected files in raw source directory: {directory}")
+    meta = json.loads(meta_path.read_text(encoding="utf-8"), object_pairs_hook=unique_json)
+    if not isinstance(meta, dict) or not RAW_FIELDS <= meta.keys():
+        raise ValueError(f"Missing required raw metadata fields: {directory}")
+    if meta.keys() - RAW_FIELDS - {"voided", "reason"}:
+        raise ValueError(f"Unknown raw metadata fields: {directory}")
+    for field in ("url", "author", "published", "license"):
+        if meta[field] is not None and (not isinstance(meta[field], str) or not meta[field].strip()):
+            raise ValueError(f"raw {field} must be a nonempty string or null: {directory}")
+    if not isinstance(meta["origin"], str) or not meta["origin"].strip() or not isinstance(meta["note"], str):
+        raise ValueError(f"Invalid raw origin or note: {directory}")
+    if not isinstance(meta["fetched_at"], str) or timestamp(meta["fetched_at"]).date() != stored_date:
+        raise ValueError(f"raw fetched_at must match its Japan-time directory date: {directory}")
+    if not isinstance(meta["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", meta["sha256"]):
+        raise ValueError(f"Invalid SHA256 metadata: {directory}")
+    if sha256_file(sources[0]) != meta["sha256"]:
+        raise ValueError(f"SHA256 mismatch: {directory}")
+    if leaf["sha8"] != meta["sha256"][:8]:
+        raise ValueError(f"SHA256 directory prefix mismatch: {directory}")
+    if "voided" in meta:
+        if meta["voided"] is not True or not isinstance(meta.get("reason"), str) or not meta["reason"].strip():
+            raise ValueError(f"raw void requires voided: true and a nonempty reason: {directory}")
+    elif "reason" in meta:
+        raise ValueError(f"raw reason requires voided: true: {directory}")
+    return meta
+
+
+def validate_raw(root):
+    raw = raw_root(root)
+    sources = {}
+    if not raw.exists():
+        return sources
+    if not raw.is_dir():
+        raise ValueError("vault/raw must be a directory")
+    for year in sorted(raw.iterdir()):
+        if year.name == "README.md" and year.is_file() and not year.is_symlink():
+            continue
+        if year.is_symlink() or not year.is_dir() or not re.fullmatch(r"[0-9]{4}", year.name):
+            raise ValueError(f"Invalid raw year directory: {year}")
+        date(int(year.name), 1, 1)
+        for month in sorted(year.iterdir()):
+            if month.is_symlink() or not month.is_dir() or not re.fullmatch(r"[0-9]{2}", month.name):
+                raise ValueError(f"Invalid raw month directory: {month}")
+            date(int(year.name), int(month.name), 1)
+            for directory in sorted(month.iterdir()):
+                meta = read_raw_source(directory, raw)
+                sources[directory.relative_to(raw.parent).as_posix()] = meta
+    return sources
+
+
+def validate_provenance(notes, sources):
+    for key, (_, meta, _) in notes.items():
+        provenance = meta.get("provenance", "drafted")
+        if provenance not in {"drafted", "sourced", "verified"}:
+            raise ValueError(f"Invalid provenance: {key}")
+        refs = meta.get("source_refs", [])
+        if not isinstance(refs, list) or any(not isinstance(ref, str) for ref in refs):
+            raise ValueError(f"source_refs must be a list of raw paths: {key}")
+        if "provenance_note" in meta and not isinstance(meta["provenance_note"], str):
+            raise ValueError(f"provenance_note must be a string: {key}")
+        for ref in refs:
+            if ref not in sources:
+                raise ValueError(f"Source reference does not exist in raw: {key}: {ref}")
+        has_evidence = any(not sources[ref].get("voided", False) for ref in refs)
+        legacy = (key in LEGACY_DRAFTED_IDS and provenance == "drafted"
+                  and "AI 整理起始卡" in meta.get("provenance_note", ""))
+        if provenance in {"sourced", "verified"} and not has_evidence:
+            raise ValueError(f"{provenance} requires a non-voided source: {key}")
+        if meta["status"] == "active" and not has_evidence and not legacy:
+            raise ValueError(f"Active knowledge requires a non-voided source: {key}")
+
+
+def ingest(root, file, slug, url=None, author=None, published=None, license=None):
+    safe_id(slug)
+    original = Path(file)
+    if not original.is_file():
+        raise ValueError(f"Source file does not exist: {original}")
+    supplied = dict(url=url, author=author, published=published, license=license)
+    for field, value in supplied.items():
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f"{field} must be a nonempty string or omitted")
+    root = Path(root).resolve()
+    raw = raw_root(root)
+    # Publish a complete directory; temporary copies are outside raw.
+    with tempfile.TemporaryDirectory(prefix=".raw-ingest-", dir=root) as temporary:
+        staged = Path(temporary) / "entry"
+        staged.mkdir()
+        suffix = "".join(original.suffixes) or ".bin"
+        source = staged / ("source" + suffix)
+        with original.open("rb") as incoming, source.open("xb") as outgoing:
+            shutil.copyfileobj(incoming, outgoing)
+        digest = sha256_file(source)
+        fetched_at = datetime.now(JST)
+        parent = raw / fetched_at.strftime("%Y") / fetched_at.strftime("%m")
+        for part in (parent.parent, parent):
+            if part.is_symlink():
+                raise ValueError(f"raw cannot contain symlink directories: {part}")
+        destination = parent / f"{fetched_at:%d}-{slug}-{digest[:8]}"
+        reference = destination.relative_to(raw.parent).as_posix()
+        if destination.exists() or destination.is_symlink():
+            existing = read_raw_source(destination, raw)
+            if existing["sha256"] != digest or existing.get("voided"):
+                raise ValueError(f"Existing raw source conflicts or is voided: {reference}")
+            if any(value is not None and existing[field] != value for field, value in supplied.items()):
+                raise ValueError(f"Existing raw metadata conflicts; no overwrite: {reference}")
+            return reference
+        meta = dict(url=url, author=author, published=published,
+                    fetched_at=fetched_at.isoformat(), sha256=digest, license=license,
+                    origin="local-file", note=f"原文件名：{original.name}")
+        (staged / "meta.json").write_text(
+            json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        parent.mkdir(parents=True, exist_ok=True)
+        staged.rename(destination)
+    return reference
+
+
 def validate(root):
     notes, states = compute(root)
+    validate_provenance(notes, validate_raw(root))
     for key, (_, meta, _) in notes.items():
         for field, value in states[key].items():
             if meta.get("review_" + field) != value:
                 raise ValueError(f"Stale derived field {key}: review_{field}; run rebuild")
     for path in root.rglob("*.md"):
         if ".git" in path.parts:
+            continue
+        relative = path.relative_to(root).parts
+        if relative[:2] == ("vault", "raw") and path.name.startswith("source."):
             continue
         text = path.read_text(encoding="utf-8")
         # Only validate local Markdown file links; ignore code fences and external URLs.
@@ -291,6 +460,11 @@ def main():
     choose.add_argument("--seed", type=int)
     add = commands.add_parser("record")
     add.add_argument("file", type=Path, help="Markdown event with YAML frontmatter")
+    raw_add = commands.add_parser("ingest", help="Archive source bytes and provenance metadata")
+    raw_add.add_argument("--file", type=Path, required=True)
+    raw_add.add_argument("--slug", required=True)
+    for field in ("url", "author", "published", "license"):
+        raw_add.add_argument("--" + field)
     args = parser.parse_args()
     try:
         if args.command == "draw":
@@ -300,9 +474,11 @@ def main():
             result = record(args.root, meta, body)
         elif args.command == "rebuild":
             result = {"rebuilt_knowledge_notes": rebuild(args.root)}
+        elif args.command == "ingest":
+            result = ingest(args.root, args.file, args.slug, args.url, args.author, args.published, args.license)
         else:
             result = {"valid_knowledge_notes": validate(args.root)}
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        print(result if args.command == "ingest" else json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, KeyError, TypeError, OSError, yaml.YAMLError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 

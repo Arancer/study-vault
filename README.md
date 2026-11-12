@@ -42,6 +42,8 @@ AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHu
 | `chat/current.md` | 精简工作状态和待处理事项 |
 | `vault/Home.md`、`vault/Review.md` | 总索引和自动重建的复习看板 |
 | `vault/inbox/` | 尚未核实、尚未归类的材料 |
+| `vault/raw/` | [原始证据层](vault/raw/README.md)：外部材料先按原始字节入库，再由 source_refs 引用 |
+| `vault/raw/<YYYY>/<MM>/<DD>-<slug>-<sha8>/meta.json` | 来源、取得时间、SHA256 与许可；未知信息写 null |
 | `vault/knowledge/` | 化学、生物、数学、英语、日语等可出题知识 |
 | `vault/exams/` | 带年度、来源、核验日期的考学资料 |
 | `vault/practice/events/` | 出题、批改、作废记录；每条记录一个 Markdown 文件 |
@@ -49,6 +51,10 @@ AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHu
 | `tools/vault.py`、`tests/` | 计数重建、加权抽取、数据检查及测试 |
 
 每个知识点具有不随文件改名变化的 `id`。一个知识点围绕一个可独立检验的能力，不把一章内容塞进一张卡。需要共同理解的知识通过链接相连。
+
+外部材料作为知识依据时必须先落 raw。`source_refs` 相对于 `vault/`；`provenance` 默认 drafted，sourced/verified 及一般 active 卡要求至少一个真实、校验通过且未作废的来源。新 AI 草稿使用 draft + drafted。
+仅现有 CHEM-MOL-001、CHEM-DENSITY-001、BIO-NA-001、BIO-DNA-002 保留 active + drafted 的无来源例外，并用 provenance_note 注明“AI 整理起始卡；待补证据”；不扩大到新卡。
+raw 的原件与原始元数据只追加、不覆盖；作废仅向 meta.json 追加 voided: true 和 reason。完整规则见 [数据规范](vault/system/Schema.md)；SHA256 一致不等于知识内容已核验。
 
 ## 怎样降低已掌握知识的出题率
 
@@ -79,6 +85,7 @@ AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHu
 
 ```bash
 python -m pip install -r requirements.txt
+python tools/vault.py ingest --file /absolute/path/to/source.pdf --slug source-name
 python tools/vault.py draw --subject chemistry --count 6
 python tools/vault.py record /absolute/path/to/event.md
 python tools/vault.py rebuild

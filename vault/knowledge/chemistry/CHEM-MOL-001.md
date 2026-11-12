@@ -25,6 +25,9 @@ review_last_qualified: null
 review_last_variant: null
 review_recent_results: []
 review_mastery: new
+provenance: drafted
+source_refs: []
+provenance_note: "AI 整理起始卡；待补证据"
 ---
 # 物质的量与粒子数
 

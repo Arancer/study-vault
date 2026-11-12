@@ -24,6 +24,28 @@ updated: '2026-11-02'
 
 正文依次包含：一句话理解、必抄内容、适用条件、解题起手、易错辨析、日语术语、来源/校验说明、相关知识链接。status 为 active/draft/archived。暂时没有外部来源时明确写 AI 整理草稿，不伪造引用。
 
+### 可选来源字段
+
+```yaml
+provenance: drafted
+source_refs: []
+provenance_note: "AI 整理起始卡；待补证据"
+```
+
+- `source_refs` 是相对于 `vault/` 的 raw 目录路径列表，缺省为 []。格式例子为 `raw/2026/11/12-example-a1b2c3d4`，不可把这个示例当成真实来源。所有引用必须指向真实、结构完整且 SHA256 校验通过的目录。
+- `provenance` 缺省为 drafted，只能取 drafted/sourced/verified。drafted 是待补证据的整理；sourced 已关联原件；verified 已逐项核对原件支持知识内容。入库或摘要一致不会自动证明内容正确。
+- sourced/verified 必须有非空 source_refs，并至少有一个未作废的有效来源。一般 status: active 也要求至少一个有效来源；缺来源的新 AI 卡使用 status: draft、provenance: drafted。
+- 唯一历史兼容例外是 CHEM-MOL-001、CHEM-DENSITY-001、BIO-NA-001、BIO-DNA-002：可保持 active + drafted、source_refs 为空，但 provenance_note 必须注明“AI 整理起始卡”；迁移说明统一为“AI 整理起始卡；待补证据”。不扩大到新 ID。
+- `provenance_note` 是可选字符串。本批只追加来源字段，保留原知识正文、来源段和 revision；后续实质修改知识内容时仍须 revision + 1。
+
+### 原始来源目录
+
+路径为 `vault/raw/<YYYY>/<MM>/<DD>-<slug>-<sha8>/`，按 Asia/Tokyo 的导入日期归档。每个来源目录只有原样保存的 `source.<ext>` 与 `meta.json`，不压缩、解压或转码。
+
+meta.json 必需字段为 `url, author, published, fetched_at, sha256, license, origin, note`；未知 URL、作者、发布日期、许可使用 null。fetched_at 必须含时区偏移；sha256 是源文件原始字节的完整摘要，前 8 位与目录匹配。ingest 的 origin 为 local-file，note 保存原文件名；不推断网页抓取时间。
+
+raw 只追加，不改、不删、不移动；唯一例外是 meta.json 追加 `voided: true` 与非空 `reason`，原 8 个字段及源文件不变。作废来源保留并继续检查摘要，但不算有效证据。完整格式、导入命令和检查边界见 [raw 规则](../raw/README.md)。
+
 ## 出题事件
 
 ```yaml

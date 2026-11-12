@@ -1,11 +1,14 @@
 import sys
+import hashlib
+import json
+import subprocess
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from vault import compute, draw, empty_state, load_events, read_note, rebuild, record, validate, weight, write_note
+from vault import compute, draw, empty_state, ingest, load_events, read_note, rebuild, record, validate, weight, write_note
 
 
 class VaultTests(unittest.TestCase):
@@ -13,9 +16,13 @@ class VaultTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        self.source = self.root / 'fixture.bin'
+        self.source.write_bytes(b'Synthetic test evidence\r\n\x00\xff')
+        self.source_ref = ingest(self.root, self.source, 'fixture')
         self.note = self.root / 'vault/knowledge/chemistry/K-1.md'
         write_note(self.note, dict(id='K-1', type='knowledge', title='test', subject='chemistry',
-                                  status='active', priority=3, revision=1), '# Test\n')
+                                  status='active', priority=3, revision=1,
+                                  provenance='sourced', source_refs=[self.source_ref]), '# Test\n')
         (self.root / 'vault/Home.md').write_text('# Home\n')
 
     def event(self, event):
@@ -136,6 +143,127 @@ class VaultTests(unittest.TestCase):
         (self.root / 'bad.md').write_text('[missing](missing.md)')
         with self.assertRaises(ValueError):
             validate(self.root)
+
+    def test_ingest_preserves_bytes_and_metadata(self):
+        payload = bytes(range(256)) + b'\r\nunchanged\r\n'
+        original = self.root / 'binary.bin'
+        original.write_bytes(payload)
+        cli = Path(__file__).resolve().parents[1] / 'tools/vault.py'
+        result = subprocess.run(
+            [sys.executable, str(cli), '--root', str(self.root), 'ingest',
+             '--file', str(original), '--slug', 'binary', '--url', 'https://example.invalid/source',
+             '--author', 'Test fixture', '--published', '2026-01-02', '--license', 'test-only'],
+            check=True, text=True, capture_output=True)
+        reference = result.stdout.strip()
+        archived = self.root / 'vault' / reference
+        self.assertEqual((archived / 'source.bin').read_bytes(), payload)
+        self.assertEqual(original.read_bytes(), payload)
+        before = (archived / 'meta.json').read_bytes()
+        meta = json.loads(before)
+        self.assertEqual(set(meta), {'url', 'author', 'published', 'fetched_at',
+                                     'sha256', 'license', 'origin', 'note'})
+        digest = hashlib.sha256(payload).hexdigest()
+        self.assertEqual(meta['sha256'], digest)
+        when = datetime.fromisoformat(meta['fetched_at'])
+        self.assertEqual(when.utcoffset().total_seconds(), 9 * 3600)
+        self.assertEqual(reference, f"raw/{when:%Y/%m/%d}-binary-{digest[:8]}")
+        self.assertEqual(meta['url'], 'https://example.invalid/source')
+        self.assertEqual(meta['author'], 'Test fixture')
+        self.assertEqual(meta['published'], '2026-01-02')
+        self.assertEqual(meta['license'], 'test-only')
+        self.assertEqual(meta['origin'], 'local-file')
+        self.assertIn('binary.bin', meta['note'])
+        self.assertEqual(ingest(self.root, original, 'binary'), reference)
+        self.assertEqual((archived / 'meta.json').read_bytes(), before)
+        with self.assertRaisesRegex(ValueError, 'conflicts'):
+            ingest(self.root, original, 'binary', author='Conflicting fixture')
+        self.assertEqual((archived / 'meta.json').read_bytes(), before)
+        with self.assertRaises(ValueError):
+            ingest(self.root, original, '../escape')
+        with tempfile.TemporaryDirectory() as inputs:
+            markdown = Path(inputs) / 'reference.md'
+            markdown.write_bytes(b'[original relative link](not-in-vault.md)\r\n')
+            ref = ingest(self.root, markdown, 'markdown')
+            self.assertEqual((self.root / 'vault' / ref / 'source.md').read_bytes(), markdown.read_bytes())
+            raw_meta = json.loads((self.root / 'vault' / ref / 'meta.json').read_text())
+            for field in ('url', 'author', 'published', 'license'):
+                self.assertIsNone(raw_meta[field])
+        rebuild(self.root)
+        self.assertEqual(validate(self.root), 1)
+
+    def test_raw_sha256_mismatch(self):
+        archived = self.root / 'vault' / self.source_ref
+        source = archived / 'source.bin'
+        meta_path = archived / 'meta.json'
+        original_bytes, original_meta = source.read_bytes(), meta_path.read_bytes()
+        for target in ('source', 'meta'):
+            with self.subTest(target=target):
+                source.write_bytes(original_bytes)
+                meta_path.write_bytes(original_meta)
+                if target == 'source':
+                    source.write_bytes(b'Tampered synthetic fixture')
+                else:
+                    meta = json.loads(original_meta)
+                    meta['sha256'] = '0' * 64
+                    meta_path.write_text(json.dumps(meta))
+                rebuild(self.root)
+                with self.assertRaisesRegex(ValueError, 'SHA256'):
+                    validate(self.root)
+
+    def test_source_refs_missing_and_provenance_rules(self):
+        original, body = read_note(self.note)
+        cases = [
+            dict(source_refs=['raw/2026/11/12-missing-deadbeef']),
+            dict(source_refs=['../outside']),
+            dict(source_refs=self.source_ref),
+            dict(source_refs=[], provenance='sourced'),
+            dict(source_refs=[], provenance='verified'),
+            dict(source_refs=[], provenance='drafted', provenance_note='AI 整理起始卡'),
+            dict(provenance='invalid'),
+        ]
+        for changes in cases:
+            with self.subTest(changes=changes):
+                write_note(self.note, dict(original, **changes), body)
+                rebuild(self.root)
+                with self.assertRaises(ValueError):
+                    validate(self.root)
+        write_note(self.note, original, body)
+        meta_path = self.root / 'vault' / self.source_ref / 'meta.json'
+        source_meta = json.loads(meta_path.read_text())
+        source_meta.update(voided=True, reason='Synthetic source withdrawn')
+        meta_path.write_text(json.dumps(source_meta))
+        rebuild(self.root)
+        with self.assertRaisesRegex(ValueError, 'non-voided'):
+            validate(self.root)
+        with self.assertRaisesRegex(ValueError, 'voided'):
+            ingest(self.root, self.source, 'fixture')
+        draft = dict(original, status='draft')
+        draft.pop('provenance')
+        draft.pop('source_refs')
+        write_note(self.note, draft, body)
+        rebuild(self.root)
+        self.assertEqual(validate(self.root), 1)
+        # Only the four migrated IDs can remain active without raw evidence.
+        self.note.unlink()
+        for count, key in enumerate(('CHEM-MOL-001', 'CHEM-DENSITY-001', 'BIO-NA-001', 'BIO-DNA-002'), 1):
+            subject = 'chemistry' if key.startswith('CHEM-') else 'biology'
+            path = self.root / f'vault/knowledge/{subject}/{key}.md'
+            legacy = dict(draft, id=key, subject=subject, status='active', provenance='drafted',
+                          source_refs=[], provenance_note='AI 整理起始卡；待补证据')
+            write_note(path, legacy, '# Synthetic legacy fixture\n')
+            rebuild(self.root)
+            self.assertEqual(validate(self.root), count)
+
+    def test_raw_missing_meta_or_source(self):
+        for missing in ('meta.json', 'source.bin'):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source = root / 'input.bin'
+                source.write_bytes(b'Synthetic missing-file fixture')
+                ref = ingest(root, source, 'missing')
+                (root / 'vault' / ref / missing).unlink()
+                with self.assertRaisesRegex(ValueError, 'meta.json' if missing == 'meta.json' else 'source file'):
+                    validate(root)
 
 
 if __name__ == '__main__':
