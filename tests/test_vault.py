@@ -12,7 +12,8 @@ from contextlib import redirect_stdout
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from vault import (ATLAS_STALE, atlas, atlas_sentence, compute, draw, empty_state, ingest,
+from vault import (ATLAS_STALE, atlas, atlas_sentence, check, compute, current_memory_warnings,
+                   draw, empty_state, ingest,
                    load_events, main, read_note, rebuild, record, render_atlas, validate, weight, write_note)
 
 
@@ -511,6 +512,178 @@ class AtlasTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, ATLAS_STALE):
                     validate(self.root)
                 self.assertEqual(self.snapshot(), before)
+
+
+class CheckTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.note = self.root / 'vault/knowledge/chemistry/K-1.md'
+        write_note(self.note, dict(id='K-1', type='knowledge', title='Test', subject='chemistry',
+                                  status='draft', priority=3, revision=1, provenance='drafted'),
+                   '## 核心\n\n测试用知识。\n')
+        (self.root / 'vault/Home.md').write_text('# Home\n', encoding='utf-8')
+        write_note(self.root / 'vault/knowledge/Index.md', dict(type='index'), '# Index\n')
+        (self.root / 'chat').mkdir()
+        self.memory = self.root / 'chat/current.md'
+        self.memory.write_text('- 更新日期：2026-11-13（Asia/Tokyo）。\n', encoding='utf-8')
+        rebuild(self.root)
+        atlas(self.root)
+
+    def snapshot(self):
+        return {p.relative_to(self.root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                for p in self.root.rglob('*') if p.is_file()}
+
+    def cli(self):
+        script = Path(__file__).resolve().parents[1] / 'tools/vault.py'
+        return subprocess.run([sys.executable, str(script), '--root', str(self.root), 'check'],
+                              capture_output=True, text=True)
+
+    def test_check_valid_and_read_only(self):
+        before = self.snapshot()
+        self.assertEqual(check(self.root, date(2026, 11, 13)),
+                         dict(errors=[], warnings=[], knowledge_notes=1))
+        self.assertEqual(self.cli().returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_check_broken_inline_and_reference_links(self):
+        cases = ['[x](missing.md)', '![x](missing.png)', '[x][r]\n\n[r]: missing.md',
+                 '[r][]\n\n[r]: missing.md', '[r]\n\n[r]: missing.md',
+                 '[x](<missing file.md> "title")', '[x](missing(part).md)',
+                 '[escape](../../outside.md)', '[x](missing.md#anchor)',
+                 '- list\n    - [nested](missing.md)', '- list\n    [nested](missing.md)']
+        for body in cases:
+            with self.subTest(body=body):
+                (self.root / 'vault/Home.md').write_text(body, encoding='utf-8')
+                before = self.snapshot()
+                result = check(self.root, date(2026, 11, 13))
+                self.assertTrue(any('Broken or external local link' in e for e in result['errors']))
+                self.assertEqual(self.snapshot(), before)
+        result = self.cli()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('error: Broken or external local link:', result.stdout)
+
+    def test_check_links_skip_external_anchor_code_and_raw_source(self):
+        (self.root / 'vault/a (b).txt').write_text('fixture', encoding='utf-8')
+        body = ('[https](https://example.invalid/x) [mail](mailto:test@example.invalid) '
+                '[tel](tel:+123) [network](//example.invalid) [anchor](#missing)\n'
+                '[ok](<a (b).txt> "title") [encoded](a%20%28b%29.txt#section)\n'
+                '[ref][r]\n\n[r]: <a (b).txt>\n'
+                '`[code](missing.md)` <!-- [comment](missing.md) -->\n'
+                '```md\n[code](missing.md)\n```\n'
+                '~~~md\n[code](missing.md)\n~~~\n')
+        (self.root / 'vault/Home.md').write_text(body, encoding='utf-8')
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / 'source.md'
+            source.write_text('[original](unavailable-relative.md)\n', encoding='utf-8')
+            ingest(self.root, source, 'fixture')
+        self.assertEqual(check(self.root, date(2026, 11, 13))['errors'], [])
+
+    def test_check_orphan_warning_does_not_fail(self):
+        meta, body = read_note(self.note)
+        for key in ('K-2', 'K-3', 'K-4'):
+            write_note(self.note.with_name(key + '.md'), dict(meta, id=key), body)
+        index = self.root / 'vault/knowledge/Index.md'
+        index_body = '[K-3](chemistry/K-3.md) [K-4](chemistry/K-4.md)\n'
+        write_note(index, dict(type='index'), index_body)
+        rebuild(self.root)
+        # A valid capped atlas omits K-2; an orphan must not become a hard error.
+        with patch('vault.ATLAS_MAX_LINES', 16):
+            atlas(self.root)
+            result = check(self.root, date(2026, 11, 13))
+            self.assertEqual(result['errors'], [])
+            self.assertEqual(len(result['warnings']), 1)
+            self.assertIn('孤儿知识卡 K-2', result['warnings'][0])
+            output = io.StringIO()
+            argv = ['vault.py', '--root', str(self.root), 'check']
+            with patch.object(sys, 'argv', argv), redirect_stdout(output):
+                main()  # No SystemExit error for warnings.
+            self.assertIn('warning: 孤儿知识卡 K-2', output.getvalue())
+            write_note(index, dict(type='index'), index_body + '[K-2][second]\n\n[second]: chemistry/K-2.md\n')
+            self.assertEqual(check(self.root, date(2026, 11, 13))['warnings'], [])
+
+    def test_check_review_stale_missing_and_read_only(self):
+        path = self.root / 'vault/Review.md'
+        original = path.read_bytes()
+        for bad in (original + b'Tampered\n', original.replace(b'\n', b'\r\n'), None):
+            with self.subTest(bad=bad):
+                if bad is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(bad)
+                before = self.snapshot()
+                result = check(self.root, date(2026, 11, 13))
+                self.assertIn('Review.md 过期，请运行 python tools/vault.py rebuild', result['errors'])
+                self.assertEqual(self.snapshot(), before)
+        rebuild(self.root)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(check(self.root, date(2026, 11, 13))['errors'], [])
+
+    def test_check_knowledge_filename_and_subject(self):
+        renamed = self.note.with_name('wrong-name.md')
+        self.note.rename(renamed)
+        meta, body = read_note(renamed)
+        write_note(renamed, dict(meta, subject='biology'), body)
+        rebuild(self.root)
+        atlas(self.root)
+        result = check(self.root, date(2026, 11, 13))
+        self.assertTrue(any('文件名与 id 不一致' in e for e in result['errors']))
+        self.assertTrue(any('subject 与目录不一致' in e for e in result['errors']))
+
+    def test_check_event_filename_including_voided_history(self):
+        question = dict(id='Q-1', type='question', at='2026-01-01T10:00:00+09:00',
+                        session_id='S', knowledge_id='K-1', knowledge_revision=1, variant_id='v1')
+        record(self.root, question, '# Fixture\n')
+        record(self.root, dict(id='V-1', type='void', at='2026-01-02T10:00:00+09:00',
+                               target_id='Q-1', reason='Synthetic withdrawal'), '# Fixture\n')
+        events = self.root / 'vault/practice/events'
+        # Rename only a disposable fixture, never a repository event.
+        (events / 'Q-1.md').rename(events / 'wrong-name.md')
+        atlas(self.root)
+        result = check(self.root, date(2026, 11, 13))
+        self.assertTrue(any('文件名与 id 不一致' in e and 'wrong-name.md' in e for e in result['errors']))
+
+    def test_check_retains_validate_errors_without_rebuilding(self):
+        event = dict(id='Q-1', type='question', at='2026-01-01T10:00:00+09:00', session_id='S',
+                     knowledge_id='K-1', knowledge_revision=1, variant_id='v1')
+        write_note(self.root / 'vault/practice/events/Q-1.md', event, '# Fixture\n')
+        before = self.snapshot()
+        result = check(self.root, date(2026, 11, 13))
+        self.assertTrue(any('Stale derived field' in e for e in result['errors']))
+        self.assertEqual(self.snapshot(), before)
+        rebuild(self.root)
+        atlas(self.root)
+        self.assertEqual(check(self.root, date(2026, 11, 13))['errors'], [])
+
+    def test_current_memory_fourteen_day_boundary_and_newer_commit(self):
+        self.memory.write_text('更新日期：2026-10-30\n', encoding='utf-8')
+        with patch('vault.subprocess.run') as run:
+            self.assertEqual(current_memory_warnings(self.root, date(2026, 11, 13)), [])
+            run.assert_not_called()
+        for commit_time, should_warn in [('2026-10-30T12:00:00+09:00', False),
+                                         ('2026-10-31T12:00:00+09:00', True),
+                                         ('2026-10-30T16:00:00+00:00', True)]:
+            with self.subTest(commit=commit_time):
+                results = [subprocess.CompletedProcess([], 0, str(self.root) + '\n', ''),
+                           subprocess.CompletedProcess([], 0, commit_time + '\n', '')]
+                with patch('vault.subprocess.run', side_effect=results):
+                    warnings = current_memory_warnings(self.root, date(2026, 11, 14))
+                self.assertEqual(bool(warnings), should_warn)
+                if warnings:
+                    self.assertIn('且有更新的提交', warnings[0])
+
+    def test_current_memory_no_history_or_invalid_date_is_warning(self):
+        self.memory.write_text('更新日期：2026-01-01\n', encoding='utf-8')
+        # This temporary fixture has no Git history; check cannot infer commits.
+        result = check(self.root, date(2026, 11, 13))
+        self.assertEqual(result['errors'], [])
+        self.assertTrue(any('未验证是否有新提交' in w for w in result['warnings']))
+        self.assertEqual(self.cli().returncode, 0)
+        for text in ('No date\n', '更新日期：2026-02-30\n'):
+            self.memory.write_text(text, encoding='utf-8')
+            warnings = current_memory_warnings(self.root, date(2026, 11, 13))
+            self.assertTrue(any('缺少有效更新日期' in w for w in warnings))
 
 
 if __name__ == '__main__':

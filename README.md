@@ -50,6 +50,7 @@ AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHu
 | `vault/practice/events/` | 出题、批改、作废记录；每条记录一个 Markdown 文件 |
 | `vault/system/` | 数据规范、复习算法、模板与学习偏好 |
 | `tools/vault.py`、`tests/` | 计数重建、加权抽取、数据检查及测试 |
+| `.github/workflows/vault.yml` | main 推送、PR 和手动触发的 CI；检查提交中的数据、派生文件和测试 |
 
 每个知识点具有不随文件改名变化的 `id`。一个知识点围绕一个可独立检验的能力，不把一章内容塞进一张卡。需要共同理解的知识通过链接相连。
 
@@ -75,7 +76,7 @@ raw 的原件与原始元数据只追加、不覆盖；作废仅向 meta.json �
 2. 收集材料，核实内容，更新或新增原子知识，添加来源和相关链接。
 3. 抽取目标，生成日文题干和明确评分依据；题目实际发给用户时才写出题事件。
 4. 用户回答后，先判断关键思路，再写批改事件；没有回答就不计正确。
-5. 从事件重建计数与看板，再生成 atlas；更新 `chat/current.md`，检查链接和数据。
+5. 从事件重建计数与看板，再生成 atlas；更新 `chat/current.md`，运行只读 `check` 与 unittest 检查链接和数据。
 6. 把本批相关变更作为一次提交保存；向用户简述新增知识、错因和下次复测。
 
 默认只保存学习需要的信息，不迁入无关聊天。既有错题统计没有逐题证据时保留为背景，不伪造历史事件。初始知识卡是内容起点，**所有练习计数均从 0 开始**。
@@ -92,8 +93,17 @@ python tools/vault.py record /absolute/path/to/event.md
 python tools/vault.py rebuild
 python tools/vault.py atlas
 python tools/vault.py validate
+python tools/vault.py check
 python -m unittest discover -s tests -v
 ```
+
+`check` 是 `validate` 的只读超集，不重建、不写文件。除原有校验外，还检查 Markdown 相对链接（含图片、引用式链接；跳过外链、纯锚点、代码及 raw 原件）、知识卡与事件的文件名/id 一致、知识卡 subject 与目录一致，并用 rebuild 共用的渲染函数逐字节核对 `vault/Review.md`。错误以 `error:` 开头并以非零状态退出。
+
+未被任何 `Index.md` 或 atlas 引用的知识卡只输出 `warning:`。`chat/current.md` 的更新日期以东京日期计算：超过 14 天且 HEAD 提交的东京日期晚于该日期时警告；没有可用 Git 历史则明确提示未验证，不推测新提交。只有 warning 时退出状态仍为 0。
+
+[Vault CI](.github/workflows/vault.yml) 使用 Python 3.12，先对提交状态运行 check，再执行 rebuild → validate → atlas → 派生差异检查 → unittest。atlas 重放文件中记录的显式日期；差异检查覆盖地图、看板及知识卡派生属性，失败时把 diff 写入 job summary。即使前置检查失败，后续诊断仍会在依赖安装成功时执行，不会掩盖先前的失败。
+
+CI 失败会显示红色检查，但真正阻止合入还需将 `vault-check` 设为 main 的 required status check；工作流文件本身不提供分支保护。2026-11-13 核验时 main 未受保护，私有仓库规则接口提示需升级 GitHub Pro 或公开仓库；本批不更改套餐、可见性或保护设置。
 
 `draw` 只选知识，不增加出题数。`record` 写入一条事件并重建计数；重复相同事件 ID 与内容不重复计数，改写同一 ID 则拒绝。错误批改通过新增 `void` 记录作废，再追加正确记录。新事件格式见 [数据规范与模板](vault/system/Schema.md)。
 
@@ -109,7 +119,7 @@ atlas 是派生物，可随时重建，不要手改。它不回写知识卡或�
 
 ## 边界与后续扩展
 
-- **维护是按请求执行的。**当前没有配置后台 AI、定时出题或自动同步；本仓库中的规则不会自行运行。
+- **学习维护按请求执行。**没有后台 AI、定时出题或自动同步；只有 CI 在推送、PR 或手动触发时检查规范，不会代替 AI 更新学习记录。
 - **考学资料会过期。**报名日期、材料和成绩要求必须写明适用年度、官方链接、核验日期；临近使用时再次核对。
 - **先保证数据可靠。**知识积累后再按实际需要增加附件、全文检索或更复杂的记忆模型。换算法不必丢失事件历史。
 - **连接权限独立于仓库存在。**新建私有仓库后，若 GitHub 插件看不到它，需要在插件的 GitHub 仓库授权中纳入 `study-vault`；不需要把仓库改为公开。

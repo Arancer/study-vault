@@ -46,9 +46,12 @@
 ## 收尾
 
 1. 更新 `chat/current.md`，记录本轮进度、未答题号、待核实事项和下一步，保持精简。
-2. 提交前依次运行 `python tools/vault.py rebuild`、`python tools/vault.py atlas`、`python tools/vault.py validate`，确认全部成功；使用显式地图日期时，对 atlas 加 `--date YYYY-MM-DD`。
+2. 提交前依次运行 `python tools/vault.py rebuild`、`python tools/vault.py atlas`、`python tools/vault.py check`，确认全部成功；使用显式地图日期时，对 atlas 加 `--date YYYY-MM-DD`。check 包含 validate，保持只读；error 阻断提交，warning 必须说明但不伪装成失败。
 3. 提交前还须运行 `python -m unittest discover -s tests -v` 并通过，不跳过已有测试。
 4. 检查 `git diff`，确认变更属于本批、既有事实事件未被改动、复习派生属性来自 rebuild、地图来自 atlas。一次任务一次提交。
+   - CI 先 check 提交中的原始数据，再 rebuild、validate、atlas、比对派生文件、运行 unittest；前置失败不能靠重建掩盖。地图重放已有显式日期，失败 diff 进入 job summary。
+   - 孤儿卡和超过 14 天且有新提交的工作记忆为 warning；无可用 Git 历史时明确未验证。不得为消除提示而编造来源、日期或事件。
+   - CI 红灯不自动等于禁止合入；需分支保护要求 `vault-check`。未在 Actions 实跑时，明确写“未在 CI 实跑，仅本地验证了命令”，不可把本地通过描述成 CI 通过。
 5. 提交名说明本批成果，可用 `knowledge:`、`practice:`、`fix:`、`exam:` 或 `docs:` 前缀。确认 `main` 远端写入成功后，报告真实提交 hash 和提交名。更新失败时返回“开始工作”的远端合并步骤。
 6. 中文讲解、日文题干，先结论后依据。未配置定时任务时，不声称会后台持续维护或主动出题。
 7. 每次收尾必须包含以下五项。只读时“改动”写“无，未写入”，“提交”写“无，未提交”。验证仅按实际结果标记，未执行的命令写“未跑”。
@@ -56,5 +59,5 @@
    - 本批：一句话说明本批工作。
    - 改动：逐项列出新增、修改的文件。
    - 提交：完整 hash + 提交名。
-   - 验证：rebuild ✓ / validate ✓ / unittest ✓，未执行的项目写“未跑”。
+   - 验证：rebuild ✓ / check ✓（含 validate）/ unittest ✓，另列实际 CI 状态；未执行的项目写“未跑”。
    - 下次：恰好 3 条，包含要复测的 `knowledge_id`。ID 必须能定位到已存在的知识卡。

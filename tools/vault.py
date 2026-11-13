@@ -9,6 +9,7 @@ import json
 import random
 import re
 import shutil
+import subprocess
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -225,9 +226,22 @@ def draw(root, count, today, subject=None, seed=None):
     return chosen
 
 
+def render_review(root, notes, states):
+    """Render the dashboard without changing files or derived properties."""
+    rows = []
+    for key, (path, meta, _) in notes.items():
+        state = states[key]
+        relative = path.relative_to(root / "vault").as_posix()
+        title = meta["title"].replace("|", "\\|")
+        rows.append(f"| [{title}]({relative}) | {state['asked_count']} | {state['correct_count']} | {state['wrong_count']} | {state['assisted_count']} | {state['pending_count']} | {state['stage']} | {state['next_review'] or '未测'} |")
+    return ("# 复习看板\n\n[返回知识库首页](Home.md)\n\n"
+            "由事件记录重建；正确数不等于掌握度。阶段 4 及以上进入低频保持。\n\n"
+            "| 知识点 | 出题 | 独立正确 | 错误 | 提示或猜测 | 待答 | 阶段 | 下次复测 |\n"
+            "|---|---:|---:|---:|---:|---:|---:|---|\n" + "\n".join(rows) + "\n")
+
+
 def rebuild(root):
     notes, states = compute(root)
-    rows = []
     for key, (path, meta, body) in notes.items():
         state = states[key]
         if "review" in meta or any(meta.get("review_" + field) != value for field, value in state.items()):
@@ -236,14 +250,8 @@ def rebuild(root):
                 meta["review_" + field] = value
             meta.pop("review", None)
             write_note(path, meta, body)
-        relative = path.relative_to(root / "vault").as_posix()
-        title = meta["title"].replace("|", "\\|")
-        rows.append(f"| [{title}]({relative}) | {state['asked_count']} | {state['correct_count']} | {state['wrong_count']} | {state['assisted_count']} | {state['pending_count']} | {state['stage']} | {state['next_review'] or '未测'} |")
     dashboard = root / "vault/Review.md"
-    dashboard.write_text("# 复习看板\n\n[返回知识库首页](Home.md)\n\n"
-                         "由事件记录重建；正确数不等于掌握度。阶段 4 及以上进入低频保持。\n\n"
-                         "| 知识点 | 出题 | 独立正确 | 错误 | 提示或猜测 | 待答 | 阶段 | 下次复测 |\n"
-                         "|---|---:|---:|---:|---:|---:|---:|---|\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    dashboard.write_text(render_review(root, notes, states), encoding="utf-8")
     return len(notes)
 
 
@@ -543,6 +551,89 @@ def ingest(root, file, slug, url=None, author=None, published=None, license=None
     return reference
 
 
+def markdown_targets(text):
+    """Read inline/image and reference-style destinations, ignoring code."""
+    lines, fence, list_indent = [], None, None
+    for line in text.splitlines():
+        item = re.match(r"^( *)(?:[-+*]|\d+[.)])[ \t]+", line)
+        if item:
+            list_indent = len(item[0])
+        elif line.strip() and list_indent is not None and len(line) - len(line.lstrip()) < list_indent:
+            list_indent = None
+        content = line[list_indent:] if list_indent is not None and line.startswith(" " * list_indent) else line
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", content)
+        if fence:
+            if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", content):
+                fence = None
+            continue
+        if marker:
+            fence = marker[1]
+        elif not content.startswith(("    ", "\t")) or item:
+            lines.append(content)
+    text = re.sub(r"<!--.*?-->", "", "\n".join(lines), flags=re.S)
+    text = re.sub(r"(?<!`)(`+)(?!`)(.*?)\1(?!`)", "", text, flags=re.S)
+
+    def destination(start):
+        if start < len(text) and text[start] == "<":
+            end = text.find(">", start + 1)
+            return (text[start + 1:end], end + 1) if end >= 0 else ("", start)
+        end, depth = start, 0
+        while end < len(text):
+            char = text[end]
+            if char == "\\" and end + 1 < len(text):
+                end += 2
+                continue
+            if char.isspace() or (char == ")" and depth == 0):
+                break
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            end += 1
+        return text[start:end], end
+
+    for match in re.finditer(r"(?<!\\)\]\([ \t\n]*", text):
+        target, end = destination(match.end())
+        # A bare space is not part of a Markdown URL; only an optional title
+        # may precede the closing parenthesis. Do not report partial URLs.
+        if re.match(r'''\s*(?:(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))\s*)?\)''', text[end:]):
+            yield target
+    normalize = lambda label: " ".join(label.split()).casefold()
+    references = {}
+    for match in re.finditer(r"^ {0,3}\[([^\]\n]+)\]:[ \t]*", text, re.M):
+        references.setdefault(normalize(match[1]), destination(match.end())[0])
+    for match in re.finditer(r"(?<!\\)\[([^\]\n]+)\](?:[ \t]*\[([^\]\n]*)\])?", text):
+        if text[match.end():match.end() + 1] in {"(", ":"}:
+            continue
+        label = normalize(match[2] or match[1])
+        if label in references:
+            yield references[label]
+
+
+def local_markdown_links(root):
+    """Yield (document, destination, resolved path); raw source bytes are data."""
+    for path in sorted(root.rglob("*.md")):
+        relative = path.relative_to(root).parts
+        if ".git" in relative:
+            continue
+        if relative[:2] == ("vault", "raw") and path.name.startswith("source."):
+            continue
+        for target in markdown_targets(path.read_text(encoding="utf-8")):
+            target = html.unescape(target.strip())
+            if not target or target.startswith(("#", "//")) or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
+                continue
+            target = unquote(re.split(r"[?#]", target, maxsplit=1)[0])
+            target = re.sub(r"\\([!\"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])", r"\1", target)
+            if target:
+                yield path, target, (path.parent / target).resolve()
+
+
+def link_errors(root, links):
+    return [f"Broken or external local link: {path.relative_to(root)}: {target}"
+            for path, target, resolved in links
+            if not resolved.is_relative_to(root.resolve()) or not resolved.exists()]
+
+
 def validate(root):
     notes, states = compute(root)
     validate_provenance(notes, validate_raw(root))
@@ -551,23 +642,94 @@ def validate(root):
             if meta.get("review_" + field) != value:
                 raise ValueError(f"Stale derived field {key}: review_{field}; run rebuild")
     validate_atlas(root)
-    for path in root.rglob("*.md"):
-        if ".git" in path.parts:
-            continue
-        relative = path.relative_to(root).parts
-        if relative[:2] == ("vault", "raw") and path.name.startswith("source."):
-            continue
-        text = path.read_text(encoding="utf-8")
-        # Only validate local Markdown file links; ignore code fences and external URLs.
-        text = re.sub(r"```.*?```", "", text, flags=re.S)
-        for target in re.findall(r"\]\(([^\s)]+)\)", text):
-            target = unquote(target.split("#", 1)[0])
-            if not target or "://" in target or target.startswith("mailto:"):
-                continue
-            resolved = (path.parent / target).resolve()
-            if not resolved.is_relative_to(root.resolve()) or not resolved.exists():
-                raise ValueError(f"Broken or external local link: {path}: {target}")
+    broken = link_errors(root, local_markdown_links(root))
+    if broken:
+        raise ValueError(broken[0])
     return len(notes)
+
+
+def current_memory_warnings(root, today=None):
+    """Warn only when an old dated memory is followed by a newer HEAD commit."""
+    path = root / "chat/current.md"
+    if not path.exists():
+        return ["chat/current.md 缺失，无法检查工作记忆日期"]
+    match = re.search(r"更新日期[：:][ \t]*(\d{4}-\d{2}-\d{2})", path.read_text(encoding="utf-8"))
+    try:
+        updated = date.fromisoformat(match[1]) if match else None
+    except ValueError:
+        updated = None
+    if updated is None:
+        return ["chat/current.md 缺少有效更新日期，无法检查工作记忆是否过期"]
+    today = today or datetime.now(JST).date()
+    if (today - updated).days <= 14:
+        return []
+    try:
+        top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, check=True, timeout=10)
+        if Path(top.stdout.strip()).resolve() != root.resolve():
+            raise ValueError("Not this repository")
+        result = subprocess.run(["git", "-C", str(root), "log", "-1", "--format=%cI"],
+                                capture_output=True, text=True, check=True, timeout=10)
+        latest = timestamp(result.stdout.strip()).date()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ["chat/current.md 更新日期已超过 14 天；无可用 Git 提交历史，未验证是否有新提交"]
+    if latest > updated:
+        return [f"chat/current.md 更新日期 {updated} 已超过 14 天，且有更新的提交（HEAD 东京日期 {latest}）"]
+    return []
+
+
+def check(root, today=None):
+    """Read-only superset of validate; collect errors and non-blocking warnings."""
+    root = Path(root).resolve()
+    errors, warnings = [], []
+    expected = (ValueError, KeyError, TypeError, OSError, yaml.YAMLError)
+    count = 0
+    try:
+        count = validate(root)
+    except expected as exc:
+        errors.append(str(exc))
+    notes = None
+    try:
+        notes, states = compute(root)
+        count = len(notes)
+        dashboard = root / "vault/Review.md"
+        if not dashboard.is_file() or dashboard.read_bytes() != render_review(root, notes, states).encode("utf-8"):
+            errors.append("Review.md 过期，请运行 python tools/vault.py rebuild")
+    except expected as exc:
+        errors.append(str(exc))
+    paths = sorted((root / "vault/knowledge").rglob("*.md"))
+    paths += sorted((root / "vault/practice/events").rglob("*.md"))
+    for path in paths:
+        try:
+            meta, _ = read_note(path)
+            if meta.get("type") not in {"knowledge", "question", "review", "void"}:
+                continue
+            relative = path.relative_to(root)
+            if path.stem != meta.get("id"):
+                errors.append(f"文件名与 id 不一致：{relative}；id={meta.get('id')}")
+            if meta.get("type") == "knowledge":
+                parts = relative.parts
+                if len(parts) < 4 or parts[:2] != ("vault", "knowledge") or meta.get("subject") != parts[2]:
+                    errors.append(f"subject 与目录不一致：{relative}；subject={meta.get('subject')}")
+        except expected as exc:
+            errors.append(str(exc))
+    try:
+        links = list(local_markdown_links(root))
+        errors.extend(link_errors(root, links))
+        referenced = {resolved for path, _, resolved in links
+                      if path.name.casefold() == "index.md" or path == root / "vault/_atlas.md"}
+        if notes is not None:
+            for key, (path, _, _) in notes.items():
+                if path.resolve() not in referenced:
+                    warnings.append(f"孤儿知识卡 {key}：{path.relative_to(root)} 未被任何 Index 或 atlas 引用")
+    except expected as exc:
+        errors.append(str(exc))
+    try:
+        warnings.extend(current_memory_warnings(root, today))
+    except expected as exc:
+        warnings.append(f"无法检查工作记忆日期：{exc}")
+    return dict(errors=list(dict.fromkeys(errors)), warnings=list(dict.fromkeys(warnings)),
+                knowledge_notes=count)
 
 
 def record(root, event, body):
@@ -595,6 +757,7 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("validate")
+    commands.add_parser("check", help="Read-only validation, links, identity, dashboard and warnings")
     commands.add_parser("rebuild")
     mapping = commands.add_parser("atlas", help="Build the deterministic knowledge map")
     mapping.add_argument("--date", type=date.fromisoformat, help="Generation date in Asia/Tokyo; otherwise use latest event")
@@ -612,7 +775,17 @@ def main():
         raw_add.add_argument("--" + field)
     args = parser.parse_args()
     try:
-        if args.command == "draw":
+        if args.command == "check":
+            result = check(args.root)
+            for severity in ("error", "warning"):
+                for message in result[severity + "s"]:
+                    print(f"{severity}: {message}")
+            print(f"check: {len(result['errors'])} error(s), {len(result['warnings'])} warning(s); "
+                  f"{result['knowledge_notes']} knowledge notes")
+            if result["errors"]:
+                parser.exit(1)
+            return
+        elif args.command == "draw":
             result = draw(args.root, args.count, args.date or datetime.now(JST).date(), args.subject, args.seed)
         elif args.command == "record":
             meta, body = read_note(args.file)
@@ -627,7 +800,7 @@ def main():
             result = {"valid_knowledge_notes": validate(args.root)}
         print(result if args.command in {"ingest", "atlas"} else json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, KeyError, TypeError, OSError, yaml.YAMLError) as exc:
-        parser.exit(1, f"Error: {exc}\n")
+        parser.exit(1, f"{'error' if args.command == 'check' else 'Error'}: {exc}\n")
 
 
 if __name__ == "__main__":

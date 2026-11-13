@@ -1,0 +1,101 @@
+name: Vault CI
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vault-check:
+    name: vault-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Tokyo
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        id: dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Check committed data before rebuilding
+        run: python tools/vault.py check
+
+      - name: Rebuild review data
+        id: rebuild
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: python tools/vault.py rebuild
+
+      - name: Validate
+        if: ${{ !cancelled() && steps.rebuild.outcome == 'success' }}
+        run: python tools/vault.py validate
+
+      - name: Generate atlas with its recorded date mode
+        if: ${{ !cancelled() && steps.rebuild.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          path = Path("vault/_atlas.md")
+          text = path.read_text(encoding="utf-8") if path.exists() else ""
+          match = re.search(
+              r"^<!-- atlas-date: ([0-9]{4}-[0-9]{2}-[0-9]{2}) -->$",
+              text, re.M,
+          )
+          command = [sys.executable, "tools/vault.py", "atlas"]
+          if match:
+              command += ["--date", match[1]]
+          subprocess.run(command, check=True)
+          PY
+
+      - name: Reject uncommitted generated changes
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          git diff --exit-code -- vault/_atlas.md vault/Review.md
+          git diff --exit-code -- vault/knowledge/
+
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: python -m unittest discover -s tests -v
+
+      - name: Failure diff summary
+        if: ${{ failure() && steps.checkout.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          result = subprocess.run(
+              ["git", "diff", "--no-ext-diff", "--",
+               "vault/_atlas.md", "vault/Review.md", "vault/knowledge/"],
+              capture_output=True, text=True,
+          )
+          details = result.stdout or result.stderr or "无可展示的派生文件差异，请查看失败步骤日志。"
+          fence = chr(96) * max(3, 1 + max(
+              (len(s) for s in re.findall(chr(96) + "+", details)), default=0,
+          ))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Vault CI 检查失败\n\n")
+              summary.write(f"{fence}diff\n{details}\n{fence}\n")
+          PY
