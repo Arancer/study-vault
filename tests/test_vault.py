@@ -1,14 +1,19 @@
 import sys
+import io
 import hashlib
 import json
+import re
 import subprocess
 import tempfile
 import unittest
 from datetime import date, datetime
 from pathlib import Path
+from contextlib import redirect_stdout
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from vault import compute, draw, empty_state, ingest, load_events, read_note, rebuild, record, validate, weight, write_note
+from vault import (ATLAS_STALE, atlas, atlas_sentence, compute, draw, empty_state, ingest,
+                   load_events, main, read_note, rebuild, record, render_atlas, validate, weight, write_note)
 
 
 class VaultTests(unittest.TestCase):
@@ -132,6 +137,7 @@ class VaultTests(unittest.TestCase):
 
     def test_rebuild_flat_fields_and_validation(self):
         rebuild(self.root)
+        atlas(self.root)
         self.assertEqual(validate(self.root), 1)
         meta, body = read_note(self.note)
         meta['review_correct_count'] = 999
@@ -139,6 +145,7 @@ class VaultTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(self.root)
         rebuild(self.root)
+        atlas(self.root)
         self.assertEqual(validate(self.root), 1)
         (self.root / 'bad.md').write_text('[missing](missing.md)')
         with self.assertRaises(ValueError):
@@ -189,6 +196,7 @@ class VaultTests(unittest.TestCase):
             for field in ('url', 'author', 'published', 'license'):
                 self.assertIsNone(raw_meta[field])
         rebuild(self.root)
+        atlas(self.root)
         self.assertEqual(validate(self.root), 1)
 
     def test_raw_sha256_mismatch(self):
@@ -207,6 +215,7 @@ class VaultTests(unittest.TestCase):
                     meta['sha256'] = '0' * 64
                     meta_path.write_text(json.dumps(meta))
                 rebuild(self.root)
+                atlas(self.root)
                 with self.assertRaisesRegex(ValueError, 'SHA256'):
                     validate(self.root)
 
@@ -225,6 +234,7 @@ class VaultTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 write_note(self.note, dict(original, **changes), body)
                 rebuild(self.root)
+                atlas(self.root)
                 with self.assertRaises(ValueError):
                     validate(self.root)
         write_note(self.note, original, body)
@@ -233,6 +243,7 @@ class VaultTests(unittest.TestCase):
         source_meta.update(voided=True, reason='Synthetic source withdrawn')
         meta_path.write_text(json.dumps(source_meta))
         rebuild(self.root)
+        atlas(self.root)
         with self.assertRaisesRegex(ValueError, 'non-voided'):
             validate(self.root)
         with self.assertRaisesRegex(ValueError, 'voided'):
@@ -242,6 +253,7 @@ class VaultTests(unittest.TestCase):
         draft.pop('source_refs')
         write_note(self.note, draft, body)
         rebuild(self.root)
+        atlas(self.root)
         self.assertEqual(validate(self.root), 1)
         # Only the four migrated IDs can remain active without raw evidence.
         self.note.unlink()
@@ -252,6 +264,7 @@ class VaultTests(unittest.TestCase):
                           source_refs=[], provenance_note='AI 整理起始卡；待补证据')
             write_note(path, legacy, '# Synthetic legacy fixture\n')
             rebuild(self.root)
+            atlas(self.root)
             self.assertEqual(validate(self.root), count)
 
     def test_raw_missing_meta_or_source(self):
@@ -264,6 +277,240 @@ class VaultTests(unittest.TestCase):
                 (root / 'vault' / ref / missing).unlink()
                 with self.assertRaisesRegex(ValueError, 'meta.json' if missing == 'meta.json' else 'source file'):
                     validate(root)
+
+
+class AtlasTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / 'vault/knowledge').mkdir(parents=True)
+        (self.root / 'vault/Home.md').write_text('# Home\n', encoding='utf-8')
+        (self.root / 'vault/knowledge/Index.md').write_text('---\ntype: index\n---\n# Index\n', encoding='utf-8')
+
+    def note(self, key, subject='chemistry', priority=3, status='draft', title='t',
+             body='## 核心\n\n第一句。第二句。\n'):
+        path = self.root / f'vault/knowledge/{subject}/{key}.md'
+        meta = dict(id=key, type='knowledge', title=title, subject=subject, priority=priority,
+                    status=status, revision=1, provenance='drafted')
+        if status == 'active':
+            meta['provenance_note'] = 'AI 整理起始卡；待补证据'
+        write_note(path, meta, body)
+        return path
+
+    def snapshot(self):
+        return {p.relative_to(self.root).as_posix(): p.read_bytes()
+                for p in self.root.rglob('*') if p.is_file()}
+
+    def listed_ids(self, text):
+        return re.findall(r'^\| \[([A-Za-z0-9_-]+)\]', text, flags=re.M)
+
+    def test_atlas_empty_and_missing_date(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.assertEqual(atlas(root), 'vault/_atlas.md')
+            text = (root / 'vault/_atlas.md').read_text(encoding='utf-8')
+            self.assertIn('生成日期（Asia/Tokyo）：未指定（无事件）', text)
+            self.assertIn('知识总数：0 · active：0 · draft：0 · archived：0', text)
+            self.assertIn('事件总数：0 · 待答数：0', text)
+            self.assertEqual(validate(root), 0)
+
+    def test_atlas_summary_and_markdown_escaping(self):
+        samples = [
+            ('# Title\nNo section.', '—'),
+            ('## First\n\n## Second\n\nDo not use this.', '—'),
+            ('```md\n## Fake\nWrong.\n```\n## Real\n\nFirst\nline. Next.', 'First line.'),
+            ('## First\n\n浓度 0.10 mol/L。下一句。\n', '浓度 0.10 mol/L。'),
+            ('## First\n\n' + '测' * 80 + '。', '测' * 60),
+            ('## First\n\n[术语](../Index.md) 与 `DNA`。后句。', '术语 与 DNA。'),
+        ]
+        for body, expected in samples:
+            with self.subTest(body=body):
+                self.assertEqual(atlas_sentence(body), expected)
+        self.note('K-1', subject='life science', title='A|B\n[标签] <tag>',
+                  body='## 核心\n\n[术语](../Index.md) 与 A|B。第二句。')
+        rebuild(self.root)
+        atlas(self.root)
+        text = (self.root / 'vault/_atlas.md').read_text(encoding='utf-8')
+        row = next(line for line in text.splitlines() if line.startswith('| [K-1]'))
+        self.assertEqual(row.count('|'), 8)
+        self.assertIn('A&#124;B', row)
+        self.assertIn('&#91;标签&#93; &lt;tag&gt;', row)
+        self.assertIn('(knowledge/life%20science/K-1.md)', row)
+        self.assertNotIn('第二句', row)
+        self.assertEqual(validate(self.root), 1)
+
+    def test_atlas_counts_and_void_date(self):
+        self.note('CHEM-MOL-001', status='active')
+        self.note('D-1')
+        self.note('A-1', status='archived')
+        events = [
+            dict(id='Q-1', type='question', at='2026-01-01T16:00:00+00:00', session_id='S',
+                 knowledge_id='CHEM-MOL-001', knowledge_revision=1, variant_id='v1'),
+            dict(id='R-1', type='review', at='2026-01-02T16:00:00+00:00',
+                 question_id='Q-1', result='skipped'),
+            dict(id='V-1', type='void', at='2026-01-04T23:00:00+00:00',
+                 target_id='R-1', reason='Synthetic correction'),
+        ]
+        for event in events[:2]:
+            record(self.root, event, '# Fixture\n')
+        self.assertIn('事件总数：2 · 待答数：0', render_atlas(self.root))
+        record(self.root, events[2], '# Fixture\n')
+        text = render_atlas(self.root)
+        self.assertIn('知识总数：3 · active：1 · draft：1 · archived：1', text)
+        self.assertIn('事件总数：3 · 待答数：1', text)
+        self.assertIn('生成日期（Asia/Tokyo）：2026-01-05', text)
+        record(self.root, dict(id='V-2', type='void', at='2026-01-06T23:00:00+00:00',
+                               target_id='Q-1', reason='Synthetic withdrawal'), '# Fixture\n')
+        text = render_atlas(self.root)
+        self.assertEqual(load_events(self.root), {})
+        self.assertIn('事件总数：4 · 待答数：0', text)
+        self.assertIn('生成日期（Asia/Tokyo）：2026-01-07', text)
+
+    def test_atlas_line_limit_and_priority_truncation(self):
+        priorities = {}
+        for i in reversed(range(500)):
+            key, priority = f'K-{i:04d}', 1 + i % 5
+            priorities[key] = priority
+            self.note(key, subject='chemistry' if i % 2 else 'biology', priority=priority,
+                      body='## Brief\n\nx.\n')
+        atlas(self.root)
+        payload = (self.root / 'vault/_atlas.md').read_bytes()
+        text = payload.decode('utf-8')
+        selected = self.listed_ids(text)
+        self.assertEqual(len(text.splitlines()), 400)
+        self.assertLessEqual(len(payload), 60_000)
+        self.assertLess(len(selected), 500)
+        expected = sorted(priorities, key=lambda key: (-priorities[key], key))[:len(selected)]
+        self.assertEqual(set(selected), set(expected))
+        self.assertEqual(len(selected), len(set(selected)))
+        self.assertIn('知识总数：500', text)
+        self.assertTrue(text.endswith(f'…另有 {500-len(selected)} 条未列出，见 [vault/knowledge/Index.md](knowledge/Index.md)\n'))
+
+    def test_atlas_stage_and_due_order(self):
+        for key in ('A-NEW', 'B-WRONG', 'C-LATE', 'D-EARLY'):
+            self.note(key, priority=5)
+        self.note('Z-LOW', priority=1)
+        self.note('Z-LOW2', priority=1)
+        for key, day, result in [('B-WRONG', '03', 'wrong'), ('C-LATE', '04', 'correct'),
+                                 ('D-EARLY', '01', 'correct')]:
+            record(self.root, dict(id='Q-' + key, type='question', at=f'2026-01-{day}T10:00:00+09:00',
+                                   session_id='S', knowledge_id=key, knowledge_revision=1,
+                                   variant_id='v1'), '# Fixture\n')
+            record(self.root, dict(id='R-' + key, type='review', at=f'2026-01-{day}T11:00:00+09:00',
+                                   question_id='Q-' + key, result=result), '# Fixture\n')
+        self.assertEqual(self.listed_ids(render_atlas(self.root)),
+                         ['A-NEW', 'B-WRONG', 'D-EARLY', 'C-LATE', 'Z-LOW', 'Z-LOW2'])
+        with patch('vault.ATLAS_MAX_LINES', 18):
+            text = render_atlas(self.root)
+        self.assertEqual(self.listed_ids(text), ['A-NEW', 'B-WRONG', 'D-EARLY'])
+        self.assertIn('…另有 3 条未列出', text)
+
+    def test_atlas_utf8_byte_limit_and_oversized_row(self):
+        for i in range(180):
+            self.note(f'K-{i:03d}', title='长标题' * 100)
+        text = render_atlas(self.root)
+        selected = self.listed_ids(text)
+        self.assertLess(len(text.splitlines()), 400)
+        self.assertLessEqual(len(text.encode('utf-8')), 60_000)
+        self.assertTrue(0 < len(selected) < 180)
+        self.assertEqual(selected, [f'K-{i:03d}' for i in range(len(selected))])
+        self.assertIn(f'…另有 {180-len(selected)} 条未列出', text)
+        self.note('FIRST', priority=5, title='超' * 60_000)
+        text = render_atlas(self.root)
+        self.assertEqual(self.listed_ids(text), [])
+        self.assertIn('…另有 181 条未列出', text)
+        self.assertLessEqual(len(text.encode('utf-8')), 60_000)
+
+    def test_atlas_idempotent_and_clock_independent(self):
+        self.note('K-1')
+        record(self.root, dict(id='Q-1', type='question', at='2026-01-01T16:00:00+00:00',
+                               session_id='S', knowledge_id='K-1', knowledge_revision=1,
+                               variant_id='v1'), '# Fixture\n')
+        before = self.snapshot()
+
+        class NoClock(datetime):
+            @classmethod
+            def now(cls, *args, **kwargs):
+                raise AssertionError('atlas must not consult the clock')
+
+        argv = ['vault.py', '--root', str(self.root), 'atlas']
+        with patch('vault.datetime', NoClock), patch.object(sys, 'argv', argv), redirect_stdout(io.StringIO()):
+            main()
+            after = self.snapshot()
+            mtime = (self.root / 'vault/_atlas.md').stat().st_mtime_ns
+            main()
+            self.assertEqual(after, self.snapshot())
+            self.assertEqual((self.root / 'vault/_atlas.md').stat().st_mtime_ns, mtime)
+            self.assertEqual(validate(self.root), 1)
+        self.assertEqual(set(after) - set(before), {'vault/_atlas.md'})
+        self.assertEqual({key: after[key] for key in before}, before)
+
+    def test_atlas_explicit_date_cli_and_validation(self):
+        self.note('K-1')
+        rebuild(self.root)
+        cli = Path(__file__).resolve().parents[1] / 'tools/vault.py'
+        command = [sys.executable, str(cli), '--root', str(self.root)]
+        result = subprocess.run(command + ['atlas', '--date', '2026-07-04'],
+                                check=True, capture_output=True, text=True)
+        self.assertEqual(result.stdout.strip(), 'vault/_atlas.md')
+        payload = (self.root / 'vault/_atlas.md').read_bytes()
+        self.assertIn(b'<!-- atlas-date: 2026-07-04 -->', payload)
+        self.assertIn('生成日期（Asia/Tokyo）：2026-07-04', payload.decode('utf-8'))
+        subprocess.run(command + ['validate'], check=True, capture_output=True, text=True)
+        subprocess.run(command + ['atlas', '--date', '2026-07-04'], check=True, capture_output=True)
+        self.assertEqual((self.root / 'vault/_atlas.md').read_bytes(), payload)
+        invalid = subprocess.run(command + ['atlas', '--date', '2026-02-30'], capture_output=True)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertEqual((self.root / 'vault/_atlas.md').read_bytes(), payload)
+        atlas(self.root)
+        self.assertIn('未指定（无事件）', (self.root / 'vault/_atlas.md').read_text(encoding='utf-8'))
+        self.assertEqual(validate(self.root), 1)
+
+    def test_atlas_missing_stale_and_read_only_validation(self):
+        note = self.note('K-1')
+        rebuild(self.root)
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, ATLAS_STALE):
+            validate(self.root)
+        self.assertEqual(self.snapshot(), before)
+        atlas(self.root)
+        self.assertEqual(validate(self.root), 1)
+        meta, body = read_note(note)
+        write_note(note, dict(meta, revision=meta['revision'] + 1), '## 核心\n\n新的一句话。\n')
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, ATLAS_STALE):
+            validate(self.root)
+        self.assertEqual(self.snapshot(), before)
+        atlas(self.root)
+        self.assertEqual(validate(self.root), 1)
+        record(self.root, dict(id='Q-1', type='question', at='2026-01-01T16:00:00+00:00',
+                               session_id='S', knowledge_id='K-1', knowledge_revision=2,
+                               variant_id='v1'), '# Fixture\n')
+        with self.assertRaisesRegex(ValueError, ATLAS_STALE):
+            validate(self.root)
+        atlas(self.root)
+        before = self.snapshot()
+        self.assertEqual(validate(self.root), 1)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_atlas_invalid_metadata_and_bytes(self):
+        self.note('K-1')
+        rebuild(self.root)
+        atlas(self.root)
+        path = self.root / 'vault/_atlas.md'
+        original = path.read_bytes()
+        damaged = [b'\xff', original.replace(b'auto', b'2026-02-30'),
+                   original.replace(b'<!-- atlas-date: auto -->', b''),
+                   original + b'<!-- atlas-date: auto -->\n',
+                   original.replace(b'\n', b'\r\n'), original + b'Tampered\n']
+        for payload in damaged:
+            with self.subTest(payload=payload[:60]):
+                path.write_bytes(payload)
+                before = self.snapshot()
+                with self.assertRaisesRegex(ValueError, ATLAS_STALE):
+                    validate(self.root)
+                self.assertEqual(self.snapshot(), before)
 
 
 if __name__ == '__main__':

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import random
 import re
@@ -11,7 +12,7 @@ import shutil
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import yaml
 
@@ -23,6 +24,9 @@ RAW_LEAF = re.compile(r"^(?P<day>[0-9]{2})-[A-Za-z0-9][A-Za-z0-9_-]*-(?P<sha8>[0
 RAW_FIELDS = {"url", "author", "published", "fetched_at", "sha256", "license", "origin", "note"}
 # These four existing AI starting cards retain active status during migration.
 LEGACY_DRAFTED_IDS = {"CHEM-MOL-001", "CHEM-DENSITY-001", "BIO-NA-001", "BIO-DNA-002"}
+ATLAS_MAX_LINES = 400
+ATLAS_MAX_BYTES = 60_000
+ATLAS_STALE = "atlas 过期，请运行 python tools/vault.py atlas"
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -243,6 +247,144 @@ def rebuild(root):
     return len(notes)
 
 
+def atlas_sentence(body):
+    """First sentence of the first paragraph under the first level-two heading."""
+    paragraph = []
+    section = False
+    fence = None
+    for line in body.splitlines():
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence:
+            if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", line):
+                fence = None
+            continue
+        if marker:
+            fence = marker[1]
+            continue
+        if not section:
+            if re.match(r"^ {0,3}##(?:[ \t]+|$)", line):
+                section = True
+            continue
+        if re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", line):
+            break
+        if line.strip():
+            paragraph.append(re.sub(r"^\s*(?:[-*+]\s+|\d+[.)]\s+|>\s*)", "", line))
+        elif paragraph:
+            break
+    text = " ".join(" ".join(paragraph).split())
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"`+([^`]+)`+", r"\1", text)
+    text = re.sub(r"(\*\*|__)(.*?)\1", r"\2", text)
+    end = re.search(r"[。！？!?]|\.(?=\s|$)", text)
+    if end:
+        text = text[:end.end()]
+    return text[:60] or "—"
+
+
+def atlas_cell(value):
+    """Keep each cell on one line, without creating links or table delimiters."""
+    text = html.escape(" ".join(str(value).split()), quote=False)
+    for char in "\\|[]`*_":
+        text = text.replace(char, f"&#{ord(char)};")
+    return text
+
+
+def render_atlas(root, atlas_date=None):
+    """Render from knowledge and events without writing or consulting the clock."""
+    root = Path(root)
+    if atlas_date is not None and type(atlas_date) is not date:
+        raise ValueError("atlas --date must be YYYY-MM-DD")
+    notes, states = compute(root)
+    # load_events intentionally omits voided facts; the atlas counts all history.
+    history = [read_note(path)[0] for path in sorted((root / "vault/practice/events").glob("*.md"))]
+    latest = max((timestamp(event["at"]) for event in history), default=None)
+    generated = atlas_date or (latest.date() if latest else None)
+    counts = {status: sum(meta["status"] == status for _, meta, _ in notes.values())
+              for status in ("active", "draft", "archived")}
+    header = [
+        "# 全库地图", "",
+        f"<!-- atlas-date: {atlas_date.isoformat() if atlas_date else 'auto'} -->",
+        f"生成日期（Asia/Tokyo）：{generated.isoformat() if generated else '未指定（无事件）'}",
+        f"知识总数：{len(notes)} · active：{counts['active']} · draft：{counts['draft']} · archived：{counts['archived']}",
+        f"事件总数：{len(history)} · 待答数：{sum(s['pending_count'] for s in states.values())}",
+        "", "atlas 是派生物，可随时重建，不要手改。",
+    ]
+    ranked = sorted(notes, key=lambda key: (-notes[key][1]["priority"], states[key]["stage"],
+                                           states[key]["next_review"] or "", key))
+    rows = {}
+    for key in ranked:
+        path, meta, body = notes[key]
+        state = states[key]
+        target = quote(path.relative_to(root / "vault").as_posix(), safe="/-._~")
+        subject = str(meta.get("subject") or "未分类")
+        cells = [f"[{key}]({target})", atlas_cell(meta["title"]), meta["status"],
+                 str(state["stage"]), state["next_review"] or "未测", str(meta["priority"]),
+                 atlas_cell(atlas_sentence(body))]
+        rows[key] = (subject, "| " + " | ".join(cells) + " |")
+
+    def compose(limit):
+        groups = {}
+        for key in ranked[:limit]:
+            subject, row = rows[key]
+            groups.setdefault(subject, []).append(row)
+        lines = list(header)
+        for subject in sorted(groups):
+            lines.extend(["", f"## {atlas_cell(subject)}", "",
+                          "| ID | 标题 | 状态 | 阶段 | 下次复测 | 优先级 | 一句话 |",
+                          "|---|---|---|---:|---|---:|---|"])
+            lines.extend(groups[subject])
+        omitted = len(notes) - limit
+        if omitted:
+            lines.extend(["", f"…另有 {omitted} 条未列出，见 [vault/knowledge/Index.md](knowledge/Index.md)"])
+        return "\n".join(lines) + "\n"
+
+    def fits(text):
+        return len(text.splitlines()) <= ATLAS_MAX_LINES and len(text.encode("utf-8")) <= ATLAS_MAX_BYTES
+
+    text = compose(len(notes))
+    if fits(text):
+        return text
+    # Select a global priority prefix before grouping it by subject. Include the
+    # headings and omitted-count footer in both limits, even for a zero-row map.
+    low, high = 0, len(notes) - 1
+    while low < high:
+        middle = (low + high + 1) // 2
+        if fits(compose(middle)):
+            low = middle
+        else:
+            high = middle - 1
+    text = compose(low)
+    if not fits(text):
+        raise ValueError("atlas header exceeds size limits")
+    return text
+
+
+def atlas(root, atlas_date=None):
+    payload = render_atlas(root, atlas_date).encode("utf-8")
+    path = Path(root) / "vault/_atlas.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists() or path.read_bytes() != payload:
+        temporary = path.with_suffix(".md.tmp")
+        temporary.write_bytes(payload)
+        temporary.replace(path)
+    return "vault/_atlas.md"
+
+
+def validate_atlas(root):
+    path = Path(root) / "vault/_atlas.md"
+    try:
+        actual = path.read_bytes()
+        parameters = re.findall(r"^<!-- atlas-date: (auto|[0-9]{4}-[0-9]{2}-[0-9]{2}) -->$",
+                                actual.decode("utf-8"), flags=re.M)
+        if len(parameters) != 1:
+            raise ValueError("Missing or ambiguous atlas date parameter")
+        atlas_date = None if parameters[0] == "auto" else date.fromisoformat(parameters[0])
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise ValueError(ATLAS_STALE) from exc
+    if actual != render_atlas(root, atlas_date).encode("utf-8"):
+        raise ValueError(ATLAS_STALE)
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
@@ -408,6 +550,7 @@ def validate(root):
         for field, value in states[key].items():
             if meta.get("review_" + field) != value:
                 raise ValueError(f"Stale derived field {key}: review_{field}; run rebuild")
+    validate_atlas(root)
     for path in root.rglob("*.md"):
         if ".git" in path.parts:
             continue
@@ -453,10 +596,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("validate")
     commands.add_parser("rebuild")
+    mapping = commands.add_parser("atlas", help="Build the deterministic knowledge map")
+    mapping.add_argument("--date", type=date.fromisoformat, help="Generation date in Asia/Tokyo; otherwise use latest event")
     choose = commands.add_parser("draw")
     choose.add_argument("--count", type=int, default=5)
     choose.add_argument("--subject")
-    choose.add_argument("--date", type=date.fromisoformat, default=datetime.now(JST).date())
+    choose.add_argument("--date", type=date.fromisoformat)
     choose.add_argument("--seed", type=int)
     add = commands.add_parser("record")
     add.add_argument("file", type=Path, help="Markdown event with YAML frontmatter")
@@ -468,17 +613,19 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "draw":
-            result = draw(args.root, args.count, args.date, args.subject, args.seed)
+            result = draw(args.root, args.count, args.date or datetime.now(JST).date(), args.subject, args.seed)
         elif args.command == "record":
             meta, body = read_note(args.file)
             result = record(args.root, meta, body)
         elif args.command == "rebuild":
             result = {"rebuilt_knowledge_notes": rebuild(args.root)}
+        elif args.command == "atlas":
+            result = atlas(args.root, args.date)
         elif args.command == "ingest":
             result = ingest(args.root, args.file, args.slug, args.url, args.author, args.published, args.license)
         else:
             result = {"valid_knowledge_notes": validate(args.root)}
-        print(result if args.command == "ingest" else json.dumps(result, ensure_ascii=False, indent=2))
+        print(result if args.command in {"ingest", "atlas"} else json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, KeyError, TypeError, OSError, yaml.YAMLError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 

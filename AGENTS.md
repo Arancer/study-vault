@@ -4,9 +4,9 @@
 
 ## 开始工作
 
-1. 每次对话开始依次读取 `README.md`、`AGENTS.md`、`chat/current.md`，不得跳过。
-2. 再读取 `vault/Home.md` 与 `vault/knowledge/Index.md` 中目标学科的索引。定位具体 `knowledge_id` 后才打开对应知识卡，按任务需要检索。
-3. 动手前先向用户说明本批任务、涉及文件和预计提交次数。一次任务形成一次提交。
+1. 每次对话开始依次读取 `README.md` → `chat/current.md` → `vault/_atlas.md`，按地图定位本次目标，不读取全库。
+2. 地图命中后按需定点打开目标知识卡；只有 atlas 未列出或定位不到时，才读取 `vault/knowledge/Index.md` 并继续定位具体卡片。遵守本文件维护规则；地图是摘要，不代替卡片正文与原始证据。
+3. 动手前先向用户说明本批任务、涉及文件和预计提交次数，并复述七条硬约束：复习派生数字仅由 rebuild 生成；事件只追加；一 ID 一能力、改正文 revision + 1；不确定用 draft + drafted 且不编来源；真实调用成功后才报告执行；单写入者直接维护 main、不 force push；一次任务一次提交且提交前完成验收。
 4. 修改前读取最新文件与 `main` 分支头。直接维护 `main`，使用正常快进或带已读分支头校验的条件更新。失败后重新读取远端、合并并重新验证，不 force push。
 5. 对于计数或抽题，阅读 `vault/system/Review-policy.md` 与 `vault/system/Schema.md`，使用 `tools/vault.py`。
 6. 只读状态明确写“未写入”。只有实际调用写接口并获得成功返回，才能声称已保存或已提交。只有实际执行命令并获得结果，才能报告已运行。
@@ -40,13 +40,15 @@
 - 同一 ID 同一内容重试不重复记账；有冲突时停止自动覆盖并核实。并发批改产生两个有效 review 时须明确解决冲突。
 - `question`、`review`、`void` 事实事件只能新增文件，已有事件文件不得改写、改名或删除。更正通过追加 `void` 与新事件完成。
 - `review_*` 计数、`stage`、`next_review` 及其带 `review_` 前缀的属性，只能由 `tools/vault.py rebuild` 重算生成，禁止手改。不要改算法以制造进步。
+- atlas 是派生物，可随时重建，不要手改。`atlas` 只读取知识与事件并更新 `vault/_atlas.md`；不修改知识卡、事件、raw 或复习算法。`record`、`rebuild` 后另运行 `atlas` 再校验。
+- atlas 默认取全部历史事件中最新时间的东京日期；无事件时标明“未指定（无事件）”。可用 `atlas --date YYYY-MM-DD` 显式指定生成日期，校验会重放该参数；不以系统时钟生成地图。
 
 ## 收尾
 
 1. 更新 `chat/current.md`，记录本轮进度、未答题号、待核实事项和下一步，保持精简。
-2. 提交前运行 `python tools/vault.py rebuild`，随后运行 `python tools/vault.py validate`，确认两项成功。
-3. 本批修改任何代码时，还须运行 `python -m unittest discover -s tests -v` 并通过。
-4. 检查 `git diff`，确认变更属于本批、既有事实事件未被改动、派生属性来自 rebuild。一次任务一次提交。
+2. 提交前依次运行 `python tools/vault.py rebuild`、`python tools/vault.py atlas`、`python tools/vault.py validate`，确认全部成功；使用显式地图日期时，对 atlas 加 `--date YYYY-MM-DD`。
+3. 提交前还须运行 `python -m unittest discover -s tests -v` 并通过，不跳过已有测试。
+4. 检查 `git diff`，确认变更属于本批、既有事实事件未被改动、复习派生属性来自 rebuild、地图来自 atlas。一次任务一次提交。
 5. 提交名说明本批成果，可用 `knowledge:`、`practice:`、`fix:`、`exam:` 或 `docs:` 前缀。确认 `main` 远端写入成功后，报告真实提交 hash 和提交名。更新失败时返回“开始工作”的远端合并步骤。
 6. 中文讲解、日文题干，先结论后依据。未配置定时任务时，不声称会后台持续维护或主动出题。
 7. 每次收尾必须包含以下五项。只读时“改动”写“无，未写入”，“提交”写“无，未提交”。验证仅按实际结果标记，未执行的命令写“未跑”。

@@ -2,7 +2,7 @@
 
 把聊天中的理解变成可复用的知识，把每次练习变成可追溯的学习证据。由 AI 整理、关联、出题、批改和维护；用户主要负责学习、手写作答和提供反馈。
 
-**入口：[知识库首页](vault/Home.md) · [复习看板](vault/Review.md) · [当前讨论](chat/current.md) · [AI 维护规范](AGENTS.md)**
+**入口：[全库地图](vault/_atlas.md) · [知识库首页](vault/Home.md) · [复习看板](vault/Review.md) · [当前讨论](chat/current.md) · [AI 维护规范](AGENTS.md)**
 
 ## 三层记忆
 
@@ -21,7 +21,7 @@
 - **整理：**“阅读 Arancer/study-vault 的 AGENTS.md，把这批错题整理进知识库；合并重复知识，保留来源。”
 - **出题：**“从知识库抽取 6 个化学知识点，优先薄弱和到期内容；日文题干，答案最后统一放。”
 - **批改：**“这是 Q-… 的手写答案。逐题说明错因，记录真实结果，更新复习安排并提交 Git。”
-- **继续：**“读取 chat/current.md 和复习看板，继续上次学习。”
+- **继续：**“按 README → chat/current.md → vault/_atlas.md 定位，继续上次学习。”
 - **考学：**“核对某学校某年度的官方募集要项，更新资料并保留检查日期和旧版本。”
 
 AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHub 连接不会让所有新对话自动加载整个仓库；新对话先给仓库名或链接，让 AI 读入口文件。只读连接可以分析和出题，但不能声称已经持久化计数。
@@ -40,6 +40,7 @@ AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHu
 |---|---|
 | `README.md`、`AGENTS.md` | 用户入口与 AI 执行规则 |
 | `chat/current.md` | 精简工作状态和待处理事项 |
+| `vault/_atlas.md` | 自动生成的全库地图：知识状态、复习安排与一句话摘要；先看地图，再定点打开 |
 | `vault/Home.md`、`vault/Review.md` | 总索引和自动重建的复习看板 |
 | `vault/inbox/` | 尚未核实、尚未归类的材料 |
 | `vault/raw/` | [原始证据层](vault/raw/README.md)：外部材料先按原始字节入库，再由 source_refs 引用 |
@@ -70,11 +71,11 @@ raw 的原件与原始元数据只追加、不覆盖；作废仅向 meta.json �
 
 ## AI 的标准工作流程
 
-1. 读取 `AGENTS.md`、工作状态、相关索引及需要的知识点，避免每次读取全库。
+1. 按 `README.md` → `chat/current.md` → `vault/_atlas.md` 读取入口，遵守 `AGENTS.md` 维护规则。地图命中后只打开目标卡；未列出或定位不到时再查 `vault/knowledge/Index.md` 与具体卡片，避免每次读取全库。
 2. 收集材料，核实内容，更新或新增原子知识，添加来源和相关链接。
 3. 抽取目标，生成日文题干和明确评分依据；题目实际发给用户时才写出题事件。
 4. 用户回答后，先判断关键思路，再写批改事件；没有回答就不计正确。
-5. 从事件重建计数与看板，更新 `chat/current.md`，检查链接和数据。
+5. 从事件重建计数与看板，再生成 atlas；更新 `chat/current.md`，检查链接和数据。
 6. 把本批相关变更作为一次提交保存；向用户简述新增知识、错因和下次复测。
 
 默认只保存学习需要的信息，不迁入无关聊天。既有错题统计没有逐题证据时保留为背景，不伪造历史事件。初始知识卡是内容起点，**所有练习计数均从 0 开始**。
@@ -89,11 +90,20 @@ python tools/vault.py ingest --file /absolute/path/to/source.pdf --slug source-n
 python tools/vault.py draw --subject chemistry --count 6
 python tools/vault.py record /absolute/path/to/event.md
 python tools/vault.py rebuild
+python tools/vault.py atlas
 python tools/vault.py validate
 python -m unittest discover -s tests -v
 ```
 
 `draw` 只选知识，不增加出题数。`record` 写入一条事件并重建计数；重复相同事件 ID 与内容不重复计数，改写同一 ID 则拒绝。错误批改通过新增 `void` 记录作废，再追加正确记录。新事件格式见 [数据规范与模板](vault/system/Schema.md)。
+
+atlas 是派生物，可随时重建，不要手改。它不回写知识卡或复习计数；`record`、`rebuild` 后另运行 `atlas`。`validate` 只读重算并逐字节比较地图，缺失或不一致时报“atlas 过期，请运行 python tools/vault.py atlas”。
+
+地图日期优先取 `python tools/vault.py atlas --date YYYY-MM-DD` 的显式参数，否则取全部历史事件中最新时间对应的 Asia/Tokyo 日期；无事件且未指定日期时显示“未指定（无事件）”，不使用系统时钟。地图注释保留日期参数，供 validate 原样重放；不传 `--date` 重新生成时恢复事件日期模式。同一数据与参数生成相同字节。
+
+地图包含 active/draft/archived 全部知识，按 subject 分节，ID 链接到原卡。事件总数包含 question/review/void 及作废历史；待答数使用现有事件重算结果。一句话取正文首个 `##` 段落第一句，最多 60 个字符；无可用内容显示“—”。阶段和下次复测按现有算法只读重算，不能视为新学习证据。
+
+地图最多 400 行、UTF-8 60,000 字节，表头与末尾提示也计入。超限时先按 priority 降序、stage 升序、next_review 升序取可容纳的前缀，再按学科分组；未设置复测日期的排在有日期项之前，同值按 ID 排序。末尾注明未列出数量及完整索引入口，未列出不代表未学。
 
 对同一仓库实行单写入者。Git 推送使用正常快进更新或基于已读提交的条件更新；出现远端变更就重新读取并合并，不强制覆盖。恢复旧知识时保留后来的真实练习记录，随后重建统计。
 
