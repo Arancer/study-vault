@@ -39,6 +39,9 @@
 
 ## 数据可靠性
 
+- selfcheck 是 AI 内容自检，只影响卡片准入和缺口诊断。它不生成 question/review，不进入任何 review_*，也不改变 stage、next_review、last_review、recent_results 或抽题权重；即使 AI 全部答对，也没有用户学习进步。
+- P2 的 stage≥2 条件只由下述真实复习算法满足。AI 不通过补自检、改字段或改算法消除用户的复习需求。
+
 - 事实只记录在 events；知识属性和看板是可重建结果。
 - 每个有效题目最多一条有效批改。重复 ID 拒绝；冲突结果不能“最后写入者获胜”。
 - 作废 review 后重算；如果整道题失效，同时作废相关 review 和 question。旧事件保留审计痕迹。

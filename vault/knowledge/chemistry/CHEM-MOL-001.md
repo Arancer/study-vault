@@ -5,6 +5,7 @@ title: 物质的量与粒子数
 subject: chemistry
 status: active
 revision: 1
+syllabus: [CH-01]
 priority: 5
 tags:
 - EJU

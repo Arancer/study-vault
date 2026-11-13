@@ -22,6 +22,7 @@
 - **出题：**“从知识库抽取 6 个化学知识点，优先薄弱和到期内容；日文题干，答案最后统一放。”
 - **批改：**“这是 Q-… 的手写答案。逐题说明错因，记录真实结果，更新复习安排并提交 Git。”
 - **继续：**“按 README → chat/current.md → vault/_atlas.md 定位，继续上次学习。”
+- **补库：**“执行 study，从 gaps 的 P0 中补一个节点；先查重，留原件、自检通过再启用，不改变我的掌握度。”
 - **考学：**“核对某学校某年度的官方募集要项，更新资料并保留检查日期和旧版本。”
 
 AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHub 连接不会让所有新对话自动加载整个仓库；新对话先给仓库名或链接，让 AI 读入口文件。只读连接可以分析和出题，但不能声称已经持久化计数。
@@ -49,6 +50,8 @@ AI 必须实际读取、修改并提交文件，才能说“已保存”。GitHu
 | `vault/exams/` | 带年度、来源、核验日期的考学资料 |
 | `vault/practice/events/` | 出题、批改、作废记录；每条记录一个 Markdown 文件 |
 | `vault/system/` | 数据规范、复习算法、模板与学习偏好 |
+| `vault/system/Syllabus.md` | 人类所有、AI 只读的 EJU 大纲；化学和生物各 16 个粗节点 |
+| `vault/system/gaps.md` | 自动生成的节点覆盖、优先级、无大纲归属知识与 AI 自检线索 |
 | `tools/vault.py`、`tests/` | 计数重建、加权抽取、数据检查及测试 |
 | `.github/workflows/vault.yml` | main 推送、PR 和手动触发的 CI；检查提交中的数据、派生文件和测试 |
 
@@ -76,7 +79,7 @@ raw 的原件与原始元数据只追加、不覆盖；作废仅向 meta.json �
 2. 收集材料，核实内容，更新或新增原子知识，添加来源和相关链接。
 3. 抽取目标，生成日文题干和明确评分依据；题目实际发给用户时才写出题事件。
 4. 用户回答后，先判断关键思路，再写批改事件；没有回答就不计正确。
-5. 从事件重建计数与看板，再生成 atlas；更新 `chat/current.md`，运行只读 `check` 与 unittest 检查链接和数据。
+5. 从事件重建计数与看板，再生成 atlas 与 gaps；更新 `chat/current.md`，运行只读 `check` 与 unittest 检查链接和数据。
 6. 把本批相关变更作为一次提交保存；向用户简述新增知识、错因和下次复测。
 
 默认只保存学习需要的信息，不迁入无关聊天。既有错题统计没有逐题证据时保留为背景，不伪造历史事件。初始知识卡是内容起点，**所有练习计数均从 0 开始**。
@@ -92,6 +95,7 @@ python tools/vault.py draw --subject chemistry --count 6
 python tools/vault.py record /absolute/path/to/event.md
 python tools/vault.py rebuild
 python tools/vault.py atlas
+python tools/vault.py gap
 python tools/vault.py validate
 python tools/vault.py check
 python -m unittest discover -s tests -v
@@ -101,23 +105,33 @@ python -m unittest discover -s tests -v
 
 未被任何 `Index.md` 或 atlas 引用的知识卡只输出 `warning:`。`chat/current.md` 的更新日期以东京日期计算：超过 14 天且 HEAD 提交的东京日期晚于该日期时警告；没有可用 Git 历史则明确提示未验证，不推测新提交。只有 warning 时退出状态仍为 0。
 
-[Vault CI](.github/workflows/vault.yml) 使用 Python 3.12，先对提交状态运行 check，再执行 rebuild → validate → atlas → 派生差异检查 → unittest。atlas 重放文件中记录的显式日期；差异检查覆盖地图、看板及知识卡派生属性，失败时把 diff 写入 job summary。即使前置检查失败，后续诊断仍会在依赖安装成功时执行，不会掩盖先前的失败。
+[Vault CI](.github/workflows/vault.yml) 使用 Python 3.12，先对提交状态运行 check，再执行 rebuild → validate → atlas → gap → 派生差异检查 → unittest。atlas 重放文件中记录的显式日期；差异检查覆盖地图、看板、缺口报告及知识卡派生属性，失败时把 diff 写入 job summary。即使前置检查失败，后续诊断仍会在依赖安装成功时执行，不会掩盖先前的失败。
 
 CI 失败会显示红色检查，但真正阻止合入还需将 `vault-check` 设为 main 的 required status check；工作流文件本身不提供分支保护。2026-11-13 核验时 main 未受保护，私有仓库规则接口提示需升级 GitHub Pro 或公开仓库；本批不更改套餐、可见性或保护设置。
 
 `draw` 只选知识，不增加出题数。`record` 写入一条事件并重建计数；重复相同事件 ID 与内容不重复计数，改写同一 ID 则拒绝。错误批改通过新增 `void` 记录作废，再追加正确记录。新事件格式见 [数据规范与模板](vault/system/Schema.md)。
 
-atlas 是派生物，可随时重建，不要手改。它不回写知识卡或复习计数；`record`、`rebuild` 后另运行 `atlas`。`validate` 只读重算并逐字节比较地图，缺失或不一致时报“atlas 过期，请运行 python tools/vault.py atlas”。
+atlas 和 gaps 是派生物，可随时重建，不要手改。它们不回写知识卡或复习计数；`record`、`rebuild` 后另运行 `atlas`、`gap`。`validate` 只读重算并逐字节比较，缺失或不一致时提示运行对应命令。
 
 地图日期优先取 `python tools/vault.py atlas --date YYYY-MM-DD` 的显式参数，否则取全部历史事件中最新时间对应的 Asia/Tokyo 日期；无事件且未指定日期时显示“未指定（无事件）”，不使用系统时钟。地图注释保留日期参数，供 validate 原样重放；不传 `--date` 重新生成时恢复事件日期模式。同一数据与参数生成相同字节。
 
-地图包含 active/draft/archived 全部知识，按 subject 分节，ID 链接到原卡。事件总数包含 question/review/void 及作废历史；待答数使用现有事件重算结果。一句话取正文首个 `##` 段落第一句，最多 60 个字符；无可用内容显示“—”。阶段和下次复测按现有算法只读重算，不能视为新学习证据。
+地图包含 active/draft/archived 全部知识，按 subject 分节，ID 链接到原卡。事件总数包含 question/review/void/selfcheck 及作废历史；AI 自检另外列数，待答数只来自真实 question。一句话取正文首个 `##` 段落第一句，最多 60 个字符；无可用内容显示“—”。阶段和下次复测按现有算法只读重算，不能视为新学习证据。
 
 地图最多 400 行、UTF-8 60,000 字节，表头与末尾提示也计入。超限时先按 priority 降序、stage 升序、next_review 升序取可容纳的前缀，再按学科分组；未设置复测日期的排在有日期项之前，同值按 ID 排序。末尾注明未列出数量及完整索引入口，未列出不代表未学。
 
 对同一仓库实行单写入者。Git 推送使用正常快进更新或基于已读提交的条件更新；出现远端变更就重新读取并合并，不强制覆盖。恢复旧知识时保留后来的真实练习记录，随后重建统计。
 
 ## 边界与后续扩展
+
+### 覆盖驱动的 study
+
+[Syllabus](vault/system/Syllabus.md) 由用户所有，AI 不自行改大纲或重要度。卡片用 `syllabus: [CH-01, CH-05]` 多对多关联，缺省为 `[]`。`gap` 只生成 [gaps](vault/system/gaps.md)：无卡且重要度≥4 为 P0，仅 draft 为 P1，有 active 但所有 active 的 stage<2 为 P2；存在 active 且 stage≥2 则单独标明。archived 不算覆盖，比例按节点去重，不表示整章内容齐全或掌握。
+
+study 按 P0 → 库内同义查重 → 检索资料 → 原件入 raw → draft 卡 → 2–5 题闭卷 AI 自答 → selfcheck → 达 2/3 且来源有效才 active → 重建地图/缺口 → 验收后一次提交。详见 [AI 作业规范](AGENTS.md)。无 P0 则报告；这不是后台任务。
+
+selfcheck 与用户练习隔离，不创建普通 question/review，不修改任何 review_*、stage 或复测日期。题目、独立自答、评分和错因保存在 SC 事件正文；仅采用当前 revision 最新、未作废的自检。失败不能用旧成功掩盖，实质改正文后必须为新版本重新自检。四张起始 active 卡只保留原版本和连续 active 历史的迁移兼容，没有伪造历史自检。
+
+`validate/check` 拒绝无有效自检的新 active 卡，并只读检查 gaps 是否过期；`draw/gap` 也校验自检准入。CI 的前置 check 保留，后续生成 gaps、检查差异并在失败摘要中展示。运行维护命令的顺序为 rebuild → atlas → gap → check（含 validate）→ unittest。
 
 - **学习维护按请求执行。**没有后台 AI、定时出题或自动同步；只有 CI 在推送、PR 或手动触发时检查规范，不会代替 AI 更新学习记录。
 - **考学资料会过期。**报名日期、材料和成绩要求必须写明适用年度、官方链接、核验日期；临近使用时再次核对。

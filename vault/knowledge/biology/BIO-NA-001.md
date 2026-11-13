@@ -5,6 +5,7 @@ title: DNA 与 RNA 的基本区别
 subject: biology
 status: active
 revision: 1
+syllabus: [BIO-03]
 priority: 3
 tags:
 - EJU

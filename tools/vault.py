@@ -14,6 +14,7 @@ import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote, unquote
+from uuid import UUID
 
 import yaml
 
@@ -28,6 +29,18 @@ LEGACY_DRAFTED_IDS = {"CHEM-MOL-001", "CHEM-DENSITY-001", "BIO-NA-001", "BIO-DNA
 ATLAS_MAX_LINES = 400
 ATLAS_MAX_BYTES = 60_000
 ATLAS_STALE = "atlas 过期，请运行 python tools/vault.py atlas"
+GAPS_STALE = "gaps 过期，请运行 python tools/vault.py gap"
+SYLLABUS_ID = re.compile(r"^(?:CH|BIO)-[0-9]{2,}$")
+SELFCHECK_FIELDS = {"id", "type", "at", "knowledge_id", "knowledge_revision",
+                    "questions", "correct", "mode"}
+# Only these exact, continuously active starting versions predate selfchecks.
+SELFCHECK_BASE = "4ad52d84fcd68f407b740d346fed102574b95eef"
+LEGACY_SELFCHECK_FINGERPRINTS = {
+    "BIO-DNA-002": "db09bcebce6d2192c3984ed0b31a0146d34b2647affaedfc3a1c394e6429f219",
+    "BIO-NA-001": "a1b396e7eec1c1a654e0d07e2af1e456dbb790704d4fb31968b1ff79202521c3",
+    "CHEM-DENSITY-001": "05566e744d56e4f7054614579f77a83edb24439f5583eac82269fd641a763edf",
+    "CHEM-MOL-001": "e7f02f3df3d25b2d8e335543ebf833c5c1b18d8f6765ac57c79a8fdd6b5936df",
+}
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -49,12 +62,16 @@ UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, uni
 
 def read_note(path):
     text = Path(path).read_text(encoding="utf-8").replace("\r\n", "\n")
+    return parse_note(text, path)
+
+
+def parse_note(text, label):
     match = re.match(r"\A---\n(.*?)\n---(?:\n|$)", text, re.S)
     if not match:
-        raise ValueError(f"Missing YAML frontmatter: {path}")
+        raise ValueError(f"Missing YAML frontmatter: {label}")
     meta = yaml.load(match[1], Loader=UniqueLoader)
     if not isinstance(meta, dict):
-        raise ValueError(f"Frontmatter must be a mapping: {path}")
+        raise ValueError(f"Frontmatter must be a mapping: {label}")
     return meta, text[match.end():]
 
 
@@ -80,8 +97,43 @@ def safe_id(value):
     return value
 
 
+def load_syllabus(root, required=False):
+    """Read the human-owned Markdown tables without rewriting them."""
+    path = Path(root) / "vault/system/Syllabus.md"
+    if not path.is_file():
+        if required:
+            raise ValueError("Missing vault/system/Syllabus.md")
+        return {}  # Standalone old-format/empty fixtures may omit the syllabus.
+    nodes = {}
+    header = ["ID", "节点", "适用年度", "重要度 1-5", "备注"]
+    in_table = False
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip().startswith("|"):
+            in_table = False
+            continue
+        cells = [c.strip().replace(r"\|", "|") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if cells == header:
+            in_table = True
+            continue
+        if not in_table or len(cells) != 5:
+            raise ValueError(f"Invalid syllabus table/header at line {number}")
+        if all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+            continue
+        key, title, years, importance, note = cells
+        if not SYLLABUS_ID.fullmatch(key) or key in nodes:
+            raise ValueError(f"Invalid/duplicate syllabus ID: {key}")
+        if not title or not years or not re.fullmatch(r"[1-5]", importance):
+            raise ValueError(f"Invalid syllabus fields: {key}")
+        nodes[key] = dict(id=key, title=title, years=years, importance=int(importance), note=note,
+                          subject="chemistry" if key.startswith("CH-") else "biology")
+    if not nodes:
+        raise ValueError("Syllabus must contain at least one node")
+    return nodes
+
+
 def load_knowledge(root):
     notes = {}
+    syllabus = load_syllabus(root)
     for path in sorted((root / "vault/knowledge").rglob("*.md")):
         meta, body = read_note(path)
         if meta.get("type") != "knowledge":
@@ -97,23 +149,52 @@ def load_knowledge(root):
             raise ValueError(f"Priority must be 1..5: {key}")
         if type(meta.get("revision")) is not int or meta["revision"] < 1:
             raise ValueError(f"Revision must be positive: {key}")
+        refs = meta.get("syllabus", [])
+        if not isinstance(refs, list) or any(not isinstance(ref, str) for ref in refs):
+            raise ValueError(f"syllabus must be a list of IDs: {key}")
+        if len(set(refs)) != len(refs) or any(ref not in syllabus for ref in refs):
+            raise ValueError(f"Unknown/duplicate syllabus reference: {key}: {refs}")
         notes[key] = (path, meta, body)
     return notes
 
 
-def load_events(root):
+def load_events(root, notes=None):
     events = {}
     for path in sorted((root / "vault/practice/events").glob("*.md")):
-        meta, _ = read_note(path)
+        meta, body = read_note(path)
         key = safe_id(meta.get("id"))
         if key in events:
             raise ValueError(f"Duplicate event ID: {key}")
         kind = meta.get("type")
-        if kind not in {"question", "review", "void"}:
+        if kind not in {"question", "review", "void", "selfcheck"}:
             raise ValueError(f"Invalid event type: {path}")
         timestamp(meta.get("at"))
         if kind == "void" and not str(meta.get("reason", "")).strip():
             raise ValueError(f"Void requires reason: {key}")
+        if kind == "selfcheck":
+            if notes is None:
+                notes = load_knowledge(root)
+            if set(meta) != SELFCHECK_FIELDS or not body.strip():
+                raise ValueError(f"Invalid selfcheck fields/body: {key}")
+            try:
+                valid_uuid = key.startswith("SC-") and str(UUID(key[3:])) == key[3:]
+            except ValueError:
+                valid_uuid = False
+            if not valid_uuid:
+                raise ValueError(f"selfcheck ID must be SC-<uuid>: {key}")
+            kid = meta.get("knowledge_id")
+            if not isinstance(kid, str) or kid not in notes:
+                raise ValueError(f"Unknown knowledge ID in selfcheck: {key}")
+            revision = meta.get("knowledge_revision")
+            if type(revision) is not int or not 1 <= revision <= notes[kid][1]["revision"]:
+                raise ValueError(f"Invalid selfcheck knowledge revision: {key}")
+            questions, correct = meta.get("questions"), meta.get("correct")
+            if type(questions) is not int or not 2 <= questions <= 5:
+                raise ValueError(f"selfcheck questions must be 2..5: {key}")
+            if type(correct) is not int or not 0 <= correct <= questions:
+                raise ValueError(f"Invalid selfcheck correct count: {key}")
+            if meta.get("mode") != "closed-book":
+                raise ValueError(f"selfcheck requires closed-book mode: {key}")
         events[key] = meta
     voided = set()
     for event in events.values():
@@ -130,6 +211,69 @@ def load_events(root):
             if key not in voided and value["type"] != "void"}
 
 
+def latest_selfchecks(notes, events):
+    latest = {}
+    for event in sorted(events.values(), key=lambda e: (timestamp(e["at"]), e["id"])):
+        if event["type"] == "selfcheck":
+            key = event["knowledge_id"]
+            if event["knowledge_revision"] == notes[key][1]["revision"]:
+                latest[key] = event
+    return latest
+
+
+def selfcheck_passed(event):
+    return event is not None and 3 * event["correct"] >= 2 * event["questions"]
+
+
+def knowledge_fingerprint(meta, body):
+    payload = {key: meta.get(key) for key in ("id", "title", "subject", "revision")}
+    payload["body"] = body
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def legacy_selfcheck_allowed(root, note):
+    """Fail closed without the baseline/history; never exempt reactivated cards."""
+    path, meta, body = note
+    expected = LEGACY_SELFCHECK_FINGERPRINTS.get(meta["id"])
+    if expected is None or meta["status"] != "active" or knowledge_fingerprint(meta, body) != expected:
+        return False
+    relative = path.relative_to(root).as_posix()
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+    try:
+        if git("merge-base", "--is-ancestor", SELFCHECK_BASE, "HEAD").returncode:
+            return False
+        history = git("rev-list", "--full-history", f"{SELFCHECK_BASE}..HEAD", "--", relative)
+        if history.returncode:
+            return False
+        for revision in [SELFCHECK_BASE, *history.stdout.splitlines()]:
+            result = git("show", f"{revision}:{relative}")
+            if result.returncode:
+                return False
+            old, old_body = parse_note(result.stdout, relative)
+            if old.get("status") != "active" or knowledge_fingerprint(old, old_body) != expected:
+                return False
+    except (OSError, ValueError, yaml.YAMLError):
+        return False
+    return True
+
+
+def validate_activation(root, notes, events):
+    latest = latest_selfchecks(notes, events)
+    for key, note in notes.items():
+        if note[1]["status"] != "active":
+            continue
+        event = latest.get(key)
+        if event is None and legacy_selfcheck_allowed(root, note):
+            continue
+        if not selfcheck_passed(event):
+            raise ValueError(f"Active knowledge requires a passing current-revision selfcheck: {key}; "
+                             "use draft until closed-book score >= 2/3 (legacy exemption requires continuous baseline history)")
+
+
 def empty_state():
     return dict(asked_count=0, answered_count=0, correct_count=0, wrong_count=0,
                 assisted_count=0, skipped_count=0, pending_count=0,
@@ -139,7 +283,7 @@ def empty_state():
 
 def compute(root):
     notes = load_knowledge(root)
-    events = load_events(root)
+    events = load_events(root, notes)
     states = {key: empty_state() for key in notes}
     questions = {key: e for key, e in events.items() if e["type"] == "question"}
     for key, q in questions.items():
@@ -213,6 +357,7 @@ def draw(root, count, today, subject=None, seed=None):
     pool = [key for key, (_, meta, _) in notes.items()
             if meta["status"] == "active" and not states[key]["pending_count"]
             and (not subject or meta.get("subject") == subject)]
+    validate_activation(root, notes, load_events(root, notes))
     rng = random.Random(seed)
     chosen = []
     for _ in range(min(count, len(pool))):
@@ -315,6 +460,7 @@ def render_atlas(root, atlas_date=None):
         f"生成日期（Asia/Tokyo）：{generated.isoformat() if generated else '未指定（无事件）'}",
         f"知识总数：{len(notes)} · active：{counts['active']} · draft：{counts['draft']} · archived：{counts['archived']}",
         f"事件总数：{len(history)} · 待答数：{sum(s['pending_count'] for s in states.values())}",
+        f"AI 自检事件：{sum(e['type'] == 'selfcheck' for e in history)}（含作废历史，不计入用户复习）",
         "", "atlas 是派生物，可随时重建，不要手改。",
     ]
     ranked = sorted(notes, key=lambda key: (-notes[key][1]["priority"], states[key]["stage"],
@@ -391,6 +537,120 @@ def validate_atlas(root):
         raise ValueError(ATLAS_STALE) from exc
     if actual != render_atlas(root, atlas_date).encode("utf-8"):
         raise ValueError(ATLAS_STALE)
+
+
+def coverage(root):
+    """One row per syllabus node; only human review replay supplies stages."""
+    root = Path(root)
+    syllabus = load_syllabus(root, required=True)
+    notes, states = compute(root)
+    events = load_events(root, notes)
+    validate_activation(root, notes, events)
+    rows = []
+    for key, node in sorted(syllabus.items()):
+        cards = {status: [] for status in ("active", "draft", "archived")}
+        for kid, (_, meta, _) in sorted(notes.items()):
+            if key in meta.get("syllabus", []):
+                cards[meta["status"]].append(kid)
+        stage = max((states[kid]["stage"] for kid in cards["active"]), default=None)
+        if cards["active"]:
+            status, priority = ("有 active 且 stage≥2", "—") if stage >= 2 else ("有 active", "P2")
+        elif cards["draft"]:
+            status, priority = "仅 draft", "P1"
+        else:
+            status, priority = "无卡片", "P0" if node["importance"] >= 4 else "—"
+        rows.append(dict(node, cards=cards, stage=stage, status=status, priority=priority))
+    summary = {}
+    for subject in ("chemistry", "biology", "total"):
+        subset = [r for r in rows if subject == "total" or r["subject"] == subject]
+        summary[subject] = dict(total=len(subset),
+                               covered=sum(bool(r["cards"]["active"] or r["cards"]["draft"]) for r in subset),
+                               active=sum(bool(r["cards"]["active"]) for r in subset),
+                               stage2=sum(r["stage"] is not None and r["stage"] >= 2 for r in subset))
+    orphans = [key for key, (_, meta, _) in sorted(notes.items()) if not meta.get("syllabus", [])]
+    return dict(rows=rows, summary=summary, orphans=orphans, notes=notes,
+                selfchecks=latest_selfchecks(notes, events))
+
+
+def render_gaps(root):
+    root = Path(root)
+    report = coverage(root)
+    notes = report["notes"]
+
+    def link(key):
+        relative = notes[key][0].relative_to(root / "vault").as_posix()
+        return f"[{key}](../{quote(relative, safe='/-._~')})"
+
+    def ratio(count, total):
+        return f"{count}/{total}（{count / total:.2%}）" if total else "0/0（不适用）"
+
+    lines = ["# 大纲覆盖与学习缺口", "",
+             "[大纲（人类所有）](Syllabus.md) · [全库地图](../_atlas.md)", "",
+             "由 `python tools/vault.py gap` 生成，不要手改；同一输入产生相同内容。",
+             "按节点去重。archived 不算有效覆盖；有卡不等于整章齐全或已经掌握。",
+             "stage 只来自用户的真实 review；AI 自检不改变任何复习计数、阶段或日期。", "",
+             "| 学科 | 有卡覆盖（active/draft） | active 覆盖 | 有 active 且 stage≥2 |",
+             "|---|---|---|---|"]
+    for subject, label in (("chemistry", "化学"), ("biology", "生物"), ("total", "合计")):
+        s = report["summary"][subject]
+        lines.append("| " + " | ".join([label, *(ratio(s[k], s["total"]) for k in ("covered", "active", "stage2"))]) + " |")
+    lines += ["", "## 节点覆盖", "",
+              "P0：无有效卡且重要度≥4；P1：仅 draft；P2：有 active 但均 stage<2。",
+              "只有 archived 的节点按无卡片处理；低重要度无卡节点仍展示，但不进入 P0。", "",
+              "| ID | 节点 | 适用年度 | 重要度 | 状态 | 优先级 | active / draft / archived | active 最高 stage | 知识卡 |",
+              "|---|---|---|---:|---|---|---|---:|---|"]
+    for row in report["rows"]:
+        cards = row["cards"]
+        keys = sorted(k for group in cards.values() for k in group)
+        cells = [row["id"], atlas_cell(row["title"]), atlas_cell(row["years"]), str(row["importance"]),
+                 row["status"], row["priority"], " / ".join(str(len(cards[s])) for s in ("active", "draft", "archived")),
+                 str(row["stage"]) if row["stage"] is not None else "—", "、".join(map(link, keys)) or "—"]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines += ["", "## 待办队列", ""]
+    for priority in ("P0", "P1", "P2"):
+        queue = sorted((r for r in report["rows"] if r["priority"] == priority),
+                       key=lambda r: (-r["importance"], r["id"]))
+        lines.append(f"- {priority}（{len(queue)}）：" + ("、".join(r["id"] for r in queue) or "无"))
+    lines += ["", "## 孤儿知识（无任何 syllabus 归属）", "",
+              "这里按大纲归属判断，与 check 的“未被索引或 atlas 引用”警告不同。", ""]
+    lines += [f"- {link(key)}（{notes[key][1]['status']}）" for key in report["orphans"]] or ["无。"]
+    lines += ["", "## AI 自检与待补内容", "",
+              "仅展示当前 revision 最新的未作废 selfcheck；分数属于 AI 内容检查。缺少或未达标时补证据、修卡后重测，不生成用户 review。", "",
+              "| 知识卡 | revision | 自检 | 记录 | 评分与错因摘要 |", "|---|---:|---|---|---|"]
+    for key, (_, meta, _) in sorted(notes.items()):
+        if meta["status"] == "archived":
+            continue
+        event = report["selfchecks"].get(key)
+        score, record_link, detail = "未自检", "—", "待执行真实自检；迁移起始卡不补造历史事件"
+        if event:
+            score = f"{event['correct']}/{event['questions']}（{'通过' if selfcheck_passed(event) else '待补'}）"
+            record_link = f"[{event['id']}](../practice/events/{event['id']}.md)"
+            _, body = read_note(root / "vault/practice/events" / (event["id"] + ".md"))
+            section = body.partition("## 评分与错因")[2]
+            detail = atlas_cell(" ".join(section.split()).split("##", 1)[0][:120]) or "见自检正文"
+        lines.append(f"| {link(key)} | {meta['revision']} | {score} | {record_link} | {detail} |")
+    return "\n".join(lines) + "\n"
+
+
+def gap(root):
+    root = Path(root)
+    text = render_gaps(root)
+    path = root / "vault/system/gaps.md"
+    if not path.is_file() or path.read_bytes() != text.encode("utf-8"):
+        path.write_text(text, encoding="utf-8")
+    return path.relative_to(root).as_posix()
+
+
+def validate_gaps(root):
+    root = Path(root)
+    # Isolated pre-syllabus/empty vaults need no report. A configured syllabus
+    # or an existing report must always be validated, including missing inputs.
+    path = root / "vault/system/gaps.md"
+    if not (root / "vault/system/Syllabus.md").exists() and not path.exists():
+        return
+    expected = render_gaps(root).encode("utf-8")
+    if not path.is_file() or path.read_bytes() != expected:
+        raise ValueError(GAPS_STALE)
 
 
 def sha256_file(path):
@@ -637,11 +897,13 @@ def link_errors(root, links):
 def validate(root):
     notes, states = compute(root)
     validate_provenance(notes, validate_raw(root))
+    validate_activation(root, notes, load_events(root, notes))
     for key, (_, meta, _) in notes.items():
         for field, value in states[key].items():
             if meta.get("review_" + field) != value:
                 raise ValueError(f"Stale derived field {key}: review_{field}; run rebuild")
     validate_atlas(root)
+    validate_gaps(root)
     broken = link_errors(root, local_markdown_links(root))
     if broken:
         raise ValueError(broken[0])
@@ -702,7 +964,7 @@ def check(root, today=None):
     for path in paths:
         try:
             meta, _ = read_note(path)
-            if meta.get("type") not in {"knowledge", "question", "review", "void"}:
+            if meta.get("type") not in {"knowledge", "question", "review", "void", "selfcheck"}:
                 continue
             relative = path.relative_to(root)
             if path.stem != meta.get("id"):
@@ -759,6 +1021,7 @@ def main():
     commands.add_parser("validate")
     commands.add_parser("check", help="Read-only validation, links, identity, dashboard and warnings")
     commands.add_parser("rebuild")
+    commands.add_parser("gap", help="Build the deterministic syllabus coverage and gaps report")
     mapping = commands.add_parser("atlas", help="Build the deterministic knowledge map")
     mapping.add_argument("--date", type=date.fromisoformat, help="Generation date in Asia/Tokyo; otherwise use latest event")
     choose = commands.add_parser("draw")
@@ -794,11 +1057,13 @@ def main():
             result = {"rebuilt_knowledge_notes": rebuild(args.root)}
         elif args.command == "atlas":
             result = atlas(args.root, args.date)
+        elif args.command == "gap":
+            result = gap(args.root)
         elif args.command == "ingest":
             result = ingest(args.root, args.file, args.slug, args.url, args.author, args.published, args.license)
         else:
             result = {"valid_knowledge_notes": validate(args.root)}
-        print(result if args.command in {"ingest", "atlas"} else json.dumps(result, ensure_ascii=False, indent=2))
+        print(result if args.command in {"ingest", "atlas", "gap"} else json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, KeyError, TypeError, OSError, yaml.YAMLError) as exc:
         parser.exit(1, f"{'error' if args.command == 'check' else 'Error'}: {exc}\n")
 

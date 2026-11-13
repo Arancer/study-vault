@@ -6,6 +6,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from uuid import uuid4
 from datetime import date, datetime
 from pathlib import Path
 from contextlib import redirect_stdout
@@ -15,6 +16,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from vault import (ATLAS_STALE, atlas, atlas_sentence, check, compute, current_memory_warnings,
                    draw, empty_state, ingest,
                    load_events, main, read_note, rebuild, record, render_atlas, validate, weight, write_note)
+from vault import (GAPS_STALE, coverage, gap, knowledge_fingerprint, legacy_selfcheck_allowed,
+                   load_syllabus, render_gaps, validate_activation)
+
+
+SELFCHECK_BODY = ('## 题目\n\nSynthetic fixture: three questions.\n\n'
+                  '## 闭卷自答\n\nSynthetic independent answers.\n\n'
+                  '## 评分与错因\n\nSynthetic grading; review units.\n')
+
+
+def selfcheck_fixture(root, key, revision=1, questions=3, correct=2, at='2025-01-01T10:00:00+09:00'):
+    event = dict(id='SC-' + str(uuid4()), type='selfcheck', at=at, knowledge_id=key,
+                 knowledge_revision=revision, questions=questions, correct=correct, mode='closed-book')
+    write_note(root / 'vault/practice/events' / (event['id'] + '.md'), event, SELFCHECK_BODY)
+    return event
 
 
 class VaultTests(unittest.TestCase):
@@ -29,6 +44,7 @@ class VaultTests(unittest.TestCase):
         write_note(self.note, dict(id='K-1', type='knowledge', title='test', subject='chemistry',
                                   status='active', priority=3, revision=1,
                                   provenance='sourced', source_refs=[self.source_ref]), '# Test\n')
+        selfcheck_fixture(self.root, 'K-1')
         (self.root / 'vault/Home.md').write_text('# Home\n')
 
     def event(self, event):
@@ -258,12 +274,15 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(validate(self.root), 1)
         # Only the four migrated IDs can remain active without raw evidence.
         self.note.unlink()
+        for path in (self.root / 'vault/practice/events').glob('SC-*.md'):
+            path.unlink()  # Remove only this test's now-unreferenced synthetic fixture.
         for count, key in enumerate(('CHEM-MOL-001', 'CHEM-DENSITY-001', 'BIO-NA-001', 'BIO-DNA-002'), 1):
             subject = 'chemistry' if key.startswith('CHEM-') else 'biology'
             path = self.root / f'vault/knowledge/{subject}/{key}.md'
             legacy = dict(draft, id=key, subject=subject, status='active', provenance='drafted',
                           source_refs=[], provenance_note='AI 整理起始卡；待补证据')
             write_note(path, legacy, '# Synthetic legacy fixture\n')
+            selfcheck_fixture(self.root, key)
             rebuild(self.root)
             atlas(self.root)
             self.assertEqual(validate(self.root), count)
@@ -297,6 +316,8 @@ class AtlasTests(unittest.TestCase):
         if status == 'active':
             meta['provenance_note'] = 'AI 整理起始卡；待补证据'
         write_note(path, meta, body)
+        if status == 'active':
+            selfcheck_fixture(self.root, key)
         return path
 
     def snapshot(self):
@@ -355,17 +376,18 @@ class AtlasTests(unittest.TestCase):
         ]
         for event in events[:2]:
             record(self.root, event, '# Fixture\n')
-        self.assertIn('事件总数：2 · 待答数：0', render_atlas(self.root))
+        self.assertIn('事件总数：3 · 待答数：0', render_atlas(self.root))
         record(self.root, events[2], '# Fixture\n')
         text = render_atlas(self.root)
         self.assertIn('知识总数：3 · active：1 · draft：1 · archived：1', text)
-        self.assertIn('事件总数：3 · 待答数：1', text)
+        self.assertIn('事件总数：4 · 待答数：1', text)
         self.assertIn('生成日期（Asia/Tokyo）：2026-01-05', text)
         record(self.root, dict(id='V-2', type='void', at='2026-01-06T23:00:00+00:00',
                                target_id='Q-1', reason='Synthetic withdrawal'), '# Fixture\n')
         text = render_atlas(self.root)
-        self.assertEqual(load_events(self.root), {})
-        self.assertIn('事件总数：4 · 待答数：0', text)
+        self.assertEqual([e for e in load_events(self.root).values() if e['type'] != 'selfcheck'], [])
+        self.assertIn('事件总数：5 · 待答数：0', text)
+        self.assertIn('AI 自检事件：1', text)
         self.assertIn('生成日期（Asia/Tokyo）：2026-01-07', text)
 
     def test_atlas_line_limit_and_priority_truncation(self):
@@ -402,7 +424,7 @@ class AtlasTests(unittest.TestCase):
                                    question_id='Q-' + key, result=result), '# Fixture\n')
         self.assertEqual(self.listed_ids(render_atlas(self.root)),
                          ['A-NEW', 'B-WRONG', 'D-EARLY', 'C-LATE', 'Z-LOW', 'Z-LOW2'])
-        with patch('vault.ATLAS_MAX_LINES', 18):
+        with patch('vault.ATLAS_MAX_LINES', 19):
             text = render_atlas(self.root)
         self.assertEqual(self.listed_ids(text), ['A-NEW', 'B-WRONG', 'D-EARLY'])
         self.assertIn('…另有 3 条未列出', text)
@@ -589,7 +611,7 @@ class CheckTests(unittest.TestCase):
         write_note(index, dict(type='index'), index_body)
         rebuild(self.root)
         # A valid capped atlas omits K-2; an orphan must not become a hard error.
-        with patch('vault.ATLAS_MAX_LINES', 16):
+        with patch('vault.ATLAS_MAX_LINES', 17):
             atlas(self.root)
             result = check(self.root, date(2026, 11, 13))
             self.assertEqual(result['errors'], [])
@@ -684,6 +706,236 @@ class CheckTests(unittest.TestCase):
             self.memory.write_text(text, encoding='utf-8')
             warnings = current_memory_warnings(self.root, date(2026, 11, 13))
             self.assertTrue(any('缺少有效更新日期' in w for w in warnings))
+
+
+class SyllabusSelfcheckTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        system = self.root / 'vault/system'
+        system.mkdir(parents=True)
+        self.syllabus = system / 'Syllabus.md'
+        self.syllabus.write_text(
+            '# Synthetic syllabus\n\n| ID | 节点 | 适用年度 | 重要度 1-5 | 备注 |\n'
+            '|---|---|---|---:|---|\n'
+            '| CH-01 | Empty important | 2026 起 | 5 | |\n'
+            '| CH-02 | Empty low | 2026 起 | 2 | |\n'
+            '| CH-03 | Draft | 2026 起 | 4 | |\n'
+            '| CH-04 | Active low | 2026 起 | 5 | |\n'
+            '| CH-05 | Active stage2 | 2026 起 | 4 | |\n'
+            '| CH-06 | Archived only | 2026 起 | 5 | |\n'
+            '| BIO-03 | Shared node | 2026 起 | 4 | |\n', encoding='utf-8')
+        (self.root / 'vault/Home.md').write_text('# Home\n')
+        source = self.root / 'fixture.txt'
+        source.write_text('Synthetic source for tests only\n')
+        self.source_ref = ingest(self.root, source, 'test-evidence')
+
+    def note(self, key, refs=None, status='draft', revision=1):
+        path = self.root / f'vault/knowledge/chemistry/{key}.md'
+        write_note(path, dict(id=key, type='knowledge', title=key, subject='chemistry',
+                             status=status, revision=revision, priority=3, syllabus=refs or [],
+                             provenance='sourced', source_refs=[self.source_ref]), '## Core\n\nFixture.\n')
+        if status == 'active':
+            selfcheck_fixture(self.root, key, revision)
+        return path
+
+    def human_review(self, key, number, day):
+        record(self.root, dict(id=f'Q-{key}-{number}', type='question', at=f'2026-01-{day:02}T10:00:00+09:00',
+                              session_id='S-fixture', knowledge_id=key, knowledge_revision=1,
+                              variant_id=f'variant-{number}'), '# Synthetic human question\n')
+        record(self.root, dict(id=f'R-{key}-{number}', type='review', at=f'2026-01-{day:02}T11:00:00+09:00',
+                              question_id=f'Q-{key}-{number}', result='correct'), '# Synthetic human answer\n')
+
+    def refresh(self):
+        rebuild(self.root)
+        atlas(self.root)
+        gap(self.root)
+
+    def snapshot(self):
+        return {p.relative_to(self.root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                for p in self.root.rglob('*') if p.is_file()}
+
+    def test_gap_coverage(self):
+        self.note('D-1', ['CH-03', 'CH-04'])
+        self.note('A-1', ['CH-04'], 'active')
+        self.note('A-2', ['CH-05', 'BIO-03'], 'active')
+        self.note('A-3', ['CH-05'], 'active')
+        self.note('ARCHIVE', ['CH-06'], 'archived')
+        orphan = self.note('ORPHAN')
+        self.human_review('A-2', 1, 1)
+        self.human_review('A-2', 2, 2)
+        rebuild(self.root)
+        atlas(self.root)
+        before = self.snapshot()
+        gap(self.root)
+        after = self.snapshot()
+        self.assertEqual(set(after) - set(before), {'vault/system/gaps.md'})
+        self.assertEqual({k: after[k] for k in before}, before)
+        report = coverage(self.root)
+        self.assertEqual(report['summary']['total'], dict(total=7, covered=4, active=3, stage2=2))
+        self.assertEqual(report['orphans'], ['ORPHAN'])
+        rows = {r['id']: r for r in report['rows']}
+        for key, status, priority in [('CH-01', '无卡片', 'P0'), ('CH-02', '无卡片', '—'),
+                                      ('CH-03', '仅 draft', 'P1'), ('CH-04', '有 active', 'P2'),
+                                      ('CH-05', '有 active 且 stage≥2', '—'), ('CH-06', '无卡片', 'P0')]:
+            with self.subTest(node=key):
+                self.assertEqual((rows[key]['status'], rows[key]['priority']), (status, priority))
+        self.assertEqual(rows['CH-05']['stage'], 2)
+        self.assertEqual(rows['CH-06']['cards']['archived'], ['ARCHIVE'])
+        self.assertIn('4/7（57.14%）', render_gaps(self.root))
+        self.assertEqual(validate(self.root), 6)
+        before = self.snapshot()
+        class NoClock(datetime):
+            @classmethod
+            def now(cls, *args, **kwargs):
+                raise AssertionError('gap must not consult the clock')
+        with patch('vault.datetime', NoClock):
+            gap(self.root)
+            validate(self.root)
+        self.assertEqual(self.snapshot(), before)
+        report_path = self.root / 'vault/system/gaps.md'
+        report_path.write_text(report_path.read_text() + 'stale\n')
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, GAPS_STALE):
+            validate(self.root)
+        self.assertEqual(self.snapshot(), before)
+        gap(self.root)
+        report_path.unlink()
+        with self.assertRaisesRegex(ValueError, GAPS_STALE):
+            validate(self.root)
+        gap(self.root)
+        original = self.syllabus.read_text()
+        for damaged in (original.replace('| 5 |', '| 6 |', 1),
+                        original + '| CH-01 | Duplicate | 2026 | 4 | |\n'):
+            with self.subTest(syllabus=damaged[-60:]):
+                self.syllabus.write_text(damaged)
+                with self.assertRaises(ValueError):
+                    load_syllabus(self.root)
+        self.syllabus.write_text(original)
+        meta, body = read_note(orphan)
+        for refs in (None, 'CH-01', ['CH-99'], ['CH-01', 'CH-01']):
+            with self.subTest(refs=refs):
+                write_note(orphan, dict(meta, syllabus=refs), body)
+                with self.assertRaises(ValueError):
+                    coverage(self.root)
+        write_note(orphan, meta, body)
+
+    def test_selfcheck_never_changes_review_state(self):
+        path = self.note('A-1', ['CH-01'], 'active')
+        self.human_review('A-1', 1, 1)
+        self.human_review('A-1', 2, 2)
+        before = compute(self.root)[1]
+        self.assertEqual(before['A-1']['stage'], 2)
+        properties = {k: v for k, v in read_note(path)[0].items() if k.startswith('review_')}
+        card_bytes = path.read_bytes()
+        review_bytes = (self.root / 'vault/Review.md').read_bytes()
+        for number, correct in enumerate((3, 0), 1):
+            event = dict(id='SC-' + str(uuid4()), type='selfcheck', at=f'2026-02-0{number}T10:00:00+09:00',
+                         knowledge_id='A-1', knowledge_revision=1, questions=3, correct=correct, mode='closed-book')
+            self.assertEqual(record(self.root, event, SELFCHECK_BODY), 'recorded')
+            self.assertIn('unchanged', record(self.root, event, SELFCHECK_BODY))
+            self.assertEqual(compute(self.root)[1], before)
+            self.assertEqual({k: v for k, v in read_note(path)[0].items() if k.startswith('review_')}, properties)
+            self.assertEqual(path.read_bytes(), card_bytes)
+            self.assertEqual((self.root / 'vault/Review.md').read_bytes(), review_bytes)
+        record(self.root, dict(id='V-selfcheck', type='void', at='2026-02-03T10:00:00+09:00',
+                              target_id=event['id'], reason='Synthetic correction'), '# Fixture\n')
+        self.assertEqual(compute(self.root)[1], before)
+        self.refresh()
+        self.assertEqual(validate(self.root), 1)
+        self.assertIn('AI 自检事件：3', render_atlas(self.root))
+        malformed = [dict(questions=n) for n in (True, 0, 1, 6, 3.0)]
+        malformed += [dict(correct=n) for n in (True, -1, 4, 2.0)]
+        malformed += [dict(mode='open-book'), dict(knowledge_id='missing'), dict(knowledge_revision=2),
+                      dict(knowledge_revision=True), dict(question_id='Q-A-1-1'), dict(review_stage=6),
+                      dict(id='SC-not-a-uuid'), dict(at='2026-02-04T10:00:00')]
+        for changes in malformed:
+            bad = dict(event, id='SC-' + str(uuid4()), correct=2)
+            bad.update(changes)
+            snapshot = self.snapshot()
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                record(self.root, bad, SELFCHECK_BODY)
+            self.assertEqual(self.snapshot(), snapshot)
+            self.assertEqual(compute(self.root)[1], before)
+        # A selfcheck can never be used as a user question by a review event.
+        snapshot = self.snapshot()
+        with self.assertRaisesRegex(ValueError, 'active question'):
+            record(self.root, dict(id='R-not-human', type='review', at='2026-02-05T10:00:00+09:00',
+                                  question_id=event['id'], result='correct'), '# Fixture\n')
+        self.assertEqual(self.snapshot(), snapshot)
+
+    def test_draft_activation_requires_current_valid_selfcheck(self):
+        path = self.note('NEW', ['CH-01'])
+        self.refresh()
+        meta, body = read_note(path)
+        write_note(path, dict(meta, status='active'), body)
+        for operation in (validate, lambda root: draw(root, 1, date(2026, 1, 1)), gap):
+            with self.subTest(operation=operation), self.assertRaisesRegex(ValueError, 'selfcheck'):
+                operation(self.root)
+        selfcheck_fixture(self.root, 'NEW', correct=1, at='2026-01-01T10:00:00+09:00')
+        with self.assertRaisesRegex(ValueError, 'selfcheck'):
+            validate(self.root)
+        for number, (questions, correct, passed) in enumerate(((2, 1, False), (2, 2, True), (3, 2, True),
+                                                              (4, 2, False), (4, 3, True), (5, 3, False), (5, 4, True)), 2):
+            event = selfcheck_fixture(self.root, 'NEW', questions=questions, correct=correct,
+                                      at=f'2026-01-{number:02}T10:00:00+09:00')
+            with self.subTest(questions=questions, correct=correct):
+                if passed:
+                    self.refresh()
+                    self.assertEqual(validate(self.root), 1)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'selfcheck'):
+                        validate(self.root)
+        # Voiding the latest success exposes the previous failure, never a hidden old pass.
+        record(self.root, dict(id='V-pass', type='void', at='2026-02-01T10:00:00+09:00',
+                              target_id=event['id'], reason='Synthetic withdrawal'), '# Fixture\n')
+        with self.assertRaisesRegex(ValueError, 'selfcheck'):
+            validate(self.root)
+        write_note(path, dict(meta, status='active', revision=2), body)
+        with self.assertRaisesRegex(ValueError, 'selfcheck'):
+            validate(self.root)
+        selfcheck_fixture(self.root, 'NEW', revision=2, at='2026-02-02T10:00:00+09:00')
+        self.refresh()
+        self.assertEqual(validate(self.root), 1)
+        # A passed selfcheck cannot substitute for a valid raw source.
+        current, body = read_note(path)
+        write_note(path, dict(current, provenance='drafted', source_refs=[]), body)
+        with self.assertRaisesRegex(ValueError, 'non-voided source'):
+            validate(self.root)
+        write_note(path, current, body)
+        # Borrowing an old ID does not grant the old content's selfcheck exemption.
+        impostor = self.note('CHEM-MOL-001', ['CH-01'])
+        im, ib = read_note(impostor)
+        write_note(impostor, dict(im, status='active'), ib)
+        with self.assertRaisesRegex(ValueError, 'selfcheck'):
+            validate(self.root)
+        write_note(impostor, im, ib)
+        # Exercise continuous legacy history using a synthetic Git baseline.
+        legacy = self.note('LEGACY')
+        lm, lb = read_note(legacy)
+        lm['status'] = 'active'
+        write_note(legacy, lm, lb)
+        note = (legacy, lm, lb)
+        expected = knowledge_fingerprint(lm, lb)
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(self.root), '-c', 'user.name=Fixture',
+                                            '-c', 'user.email=fixture@example.invalid', *args],
+                                           stderr=subprocess.DEVNULL).decode().strip()
+        with patch.dict('vault.LEGACY_SELFCHECK_FINGERPRINTS', LEGACY=expected):
+            self.assertFalse(legacy_selfcheck_allowed(self.root, note))
+            git('init', '-b', 'main'); git('add', '.'); git('commit', '-m', 'Synthetic baseline')
+            baseline = git('rev-parse', 'HEAD')
+            with patch('vault.SELFCHECK_BASE', baseline):
+                self.assertTrue(legacy_selfcheck_allowed(self.root, note))
+                self.assertFalse(legacy_selfcheck_allowed(self.root, (legacy, lm, lb + 'changed')))
+                self.assertFalse(legacy_selfcheck_allowed(self.root, (legacy, dict(lm, revision=2), lb)))
+                write_note(legacy, dict(lm, status='draft'), lb)
+                git('add', '.'); git('commit', '-m', 'Synthetic demotion')
+                write_note(legacy, lm, lb)
+                self.assertFalse(legacy_selfcheck_allowed(self.root, note))
+                with self.assertRaisesRegex(ValueError, 'selfcheck'):
+                    validate(self.root)
 
 
 if __name__ == '__main__':

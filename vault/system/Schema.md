@@ -16,6 +16,7 @@ title: 一个可独立检验的知识点
 subject: chemistry
 status: draft
 revision: 1
+syllabus: []
 priority: 3
 tags: [EJU, chemistry]
 updated: '2026-11-02'
@@ -23,6 +24,24 @@ updated: '2026-11-02'
 ```
 
 正文依次包含：一句话理解、必抄内容、适用条件、解题起手、易错辨析、日语术语、来源/校验说明、相关知识链接。status 为 active/draft/archived。暂时没有外部来源时明确写 AI 整理草稿，不伪造引用。
+
+### 大纲归属与 active 准入
+
+- `syllabus` 是 [人类所有的大纲](Syllabus.md) 中稳定 ID 的列表，可多对多；缺省或空列表 `[]` 表示无归属，不接受 null、未知 ID 或重复 ID。例如 `syllabus: [CH-01, CH-05]`。仅补归属不增加 revision；正文实质修正仍增加 revision。
+- 新卡从 `revision: 1 / status: draft` 开始。active 必须同时满足有效来源规则，以及当前 revision 最新、未作废的 selfcheck 正确率 ≥2/3。直接改 YAML 也不能绕过 validate/check；draw 和 gap 同样检查自检准入。
+- 同版本多次自检按 `(at, id)` 排序，最新一次决定准入；失败不能藏在旧成功后面。旧 revision 自检保留历史，但不能用于当前版本。自检被 void 后重选最新有效记录；若不再达标，卡片须转 draft 或补真实的新自检，不能伪造通过。
+- 迁移前的四张 active 起始卡只对 `4ad52d84fcd68f407b740d346fed102574b95eef` 中的原 ID、revision 1、标题、学科和正文保留自检兼容。代码校验内容指纹与从该基线到 HEAD 的卡片历史；曾转 draft/archived、改变正文或删除的卡不再享有例外。最新自检若失败也必须转 draft。没有可用基线及连续历史时不授予例外；保留历史的克隆或真实自检均可正常校验。
+- 自检兼容与旧来源兼容是不同规则；新卡不能通过冒用这四个 ID 绕过自检。任何卡的 stage 仍只能由真实 review 重建。
+
+### 缺口派生文件
+
+`python tools/vault.py gap` 仅写 [gaps.md](gaps.md)，不修改 Syllabus、卡片、事件或复习数据。每个大纲节点一行；archived 不算有效覆盖。优先按“有 active 且其中至少一张 stage≥2 → 有 active → 仅 draft → 无卡片”判定。
+
+- P0：无 active/draft 且重要度≥4；低重要度无卡节点仍列出，但不进入 P0。
+- P1：有 draft、无 active；P2：有 active、但所有 active 的 stage<2。
+- 分别统计有卡覆盖（active/draft）、active 覆盖、有 active 且 stage≥2 的节点比例；按节点去重，分母是本大纲的节点数，不按卡片数或重要度加权。覆盖不表示整章齐全或掌握。
+- 孤儿知识指 syllabus 为空的卡（含 archived），与 check 的“未被 Index/atlas 引用”警告不同。另列当前版本最新自检、分数及正文错因摘要，作为补卡线索，不生成用户复习数据。
+- gap 不使用当前时钟，validate/check 只读比较派生内容；过期或缺失报错。没有大纲也没有缺口报告的独立旧格式/空库可继续校验，已有归属不能引用不存在的大纲。
 
 ### 可选来源字段
 
@@ -76,7 +95,30 @@ result: correct
 
 正文写用户实际作答摘要、关键推理、有无提示、判分理由、错因与对应知识链接。result 只能为 correct/wrong/assisted/skipped；尚未作答时不要生成 review。
 
-## 更正事件
+## AI 自检事件
+
+路径同为 `vault/practice/events/<id>.md`，但这是 AI 内容质量记录，与用户答题分离。以下仅为格式示例，不能当作已发生事件写入。
+
+```yaml
+---
+id: SC-00000000-0000-4000-8000-000000000001
+type: selfcheck
+at: '2026-11-12T22:40:00+09:00'
+knowledge_id: CHEM-MOL-001
+knowledge_revision: 1
+questions: 3
+correct: 2
+mode: closed-book
+---
+```
+
+只允许以上八个字段；ID 使用真实生成的标准小写 UUID。at 必须有时区，knowledge_id 必须存在，revision 为已有正整数版本，questions 为整数 2–5，correct 为整数 0–questions（布尔值不是整数）。mode 仅允许 closed-book。判断通过用 `3 * correct >= 2 * questions`，不使用四舍五入；2、3、4、5 题分别至少答对 2、2、3、4 题。
+
+正文须保留 `## 题目`（2–5 道 AI 自编日文题）、`## 闭卷自答`（逐题独立推理）和 `## 评分与错因`（逐题核对、标准解答、错因与需要补的知识）。闭卷指自答时不重新检索、读取卡片/原件或查看评分答案；先保存自答，再核对资料评分。不能实际完成时保持 draft，不虚构 selfcheck。
+
+selfcheck 只用于 draft→active 准入和判断“该补哪里”。其题目及答案不生成普通 question/review；不计入任何 review_*（含出题、待答、正确、错误和有效成功），绝不改变 stage、next_review、last_review、抽题权重或真实掌握度。atlas 的历史事件总数可包含 selfcheck，但另列 AI 自检数。所有自检事件只追加；更正先追加 void，再以新 ID 记录，不覆盖原记录。
+
+## 更正事件（含自检作废）
 
 ```yaml
 ---

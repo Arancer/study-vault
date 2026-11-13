@@ -5,6 +5,7 @@ title: 密度、质量与体积
 subject: chemistry
 status: active
 revision: 1
+syllabus: [CH-02]
 priority: 5
 tags:
 - EJU

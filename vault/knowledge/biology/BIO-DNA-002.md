@@ -5,6 +5,7 @@ title: 双链 DNA 的碱基配对与氢键
 subject: biology
 status: active
 revision: 1
+syllabus: [BIO-03]
 priority: 3
 tags:
 - EJU

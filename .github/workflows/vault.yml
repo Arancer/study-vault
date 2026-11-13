@@ -68,10 +68,14 @@ jobs:
           subprocess.run(command, check=True)
           PY
 
+      - name: Generate syllabus coverage and gaps
+        if: ${{ !cancelled() && steps.rebuild.outcome == 'success' }}
+        run: python tools/vault.py gap
+
       - name: Reject uncommitted generated changes
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
-          git diff --exit-code -- vault/_atlas.md vault/Review.md
+          git diff --exit-code -- vault/_atlas.md vault/Review.md vault/system/gaps.md
           git diff --exit-code -- vault/knowledge/
 
       - name: Unit tests
@@ -88,7 +92,7 @@ jobs:
 
           result = subprocess.run(
               ["git", "diff", "--no-ext-diff", "--",
-               "vault/_atlas.md", "vault/Review.md", "vault/knowledge/"],
+               "vault/_atlas.md", "vault/Review.md", "vault/system/gaps.md", "vault/knowledge/"],
               capture_output=True, text=True,
           )
           details = result.stdout or result.stderr or "无可展示的派生文件差异，请查看失败步骤日志。"
