@@ -17,3 +17,9 @@ AI 每批出题或批改后在本页增加批次链接，便于人和后续 AI �
 - [第 2 题 密度](events/Q-20261118-2-51160ea2.md) · `CHEM-DENSITY-001`
 
 - [第 3 题 筑波式日文短答](events/Q-20261118-3-4b1beb07.md) · `BIO-NA-001`
+
+### 批改
+
+- [第 1 题 核心错误](events/R-eceefbf1-32c2-41bc-8fbd-865c7efa0f75.md) · `CHEM-MOL-001`
+- [第 2 题 部分完成](events/R-1f5501fb-2330-4319-b05a-4cb77d1d8677.md) · `CHEM-DENSITY-001`
+- [第 3 题 知识点正确](events/R-3807cce8-7d24-49b5-bbf0-7ce1e66b1677.md) · `BIO-NA-001`

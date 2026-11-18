@@ -7,6 +7,6 @@
 | 知识点 | 出题 | 独立正确 | 错误 | 提示或猜测 | 待答 | 阶段 | 下次复测 |
 |---|---:|---:|---:|---:|---:|---:|---|
 | [双链 DNA 的碱基配对与氢键](knowledge/biology/BIO-DNA-002.md) | 0 | 0 | 0 | 0 | 0 | 0 | 未测 |
-| [DNA 与 RNA 的基本区别](knowledge/biology/BIO-NA-001.md) | 1 | 0 | 0 | 0 | 1 | 0 | 未测 |
-| [密度、质量与体积](knowledge/chemistry/CHEM-DENSITY-001.md) | 1 | 0 | 0 | 0 | 1 | 0 | 未测 |
-| [物质的量与粒子数](knowledge/chemistry/CHEM-MOL-001.md) | 1 | 0 | 0 | 0 | 1 | 0 | 未测 |
+| [DNA 与 RNA 的基本区别](knowledge/biology/BIO-NA-001.md) | 1 | 1 | 0 | 0 | 0 | 1 | 2026-11-19 |
+| [密度、质量与体积](knowledge/chemistry/CHEM-DENSITY-001.md) | 1 | 0 | 0 | 1 | 0 | 0 | 2026-11-19 |
+| [物质的量与粒子数](knowledge/chemistry/CHEM-MOL-001.md) | 1 | 0 | 1 | 0 | 0 | 0 | 2026-11-18 |
