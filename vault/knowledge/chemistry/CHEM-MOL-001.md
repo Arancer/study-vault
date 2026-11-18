@@ -5,19 +5,20 @@ title: 物质的量与粒子数
 subject: chemistry
 status: active
 revision: 1
-syllabus: [CH-01]
+syllabus:
+- CH-01
 priority: 5
 tags:
 - EJU
 - chemistry
 updated: '2026-11-02'
-review_asked_count: 0
+review_asked_count: 1
 review_answered_count: 0
 review_correct_count: 0
 review_wrong_count: 0
 review_assisted_count: 0
 review_skipped_count: 0
-review_pending_count: 0
+review_pending_count: 1
 review_qualified_count: 0
 review_stage: 0
 review_next_review: null
@@ -28,7 +29,7 @@ review_recent_results: []
 review_mastery: new
 provenance: drafted
 source_refs: []
-provenance_note: "AI 整理起始卡；待补证据"
+provenance_note: AI 整理起始卡；待补证据
 ---
 # 物质的量与粒子数
 

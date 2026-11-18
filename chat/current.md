@@ -7,15 +7,16 @@
 - 用户考后反馈：已尽力作答，化学计算的反应速度和熟练度不足。来源为本对话用户“考完了，尽力写了……”的自述，作为后续训练需求。
 - 学习偏好：简洁、高信息量、容易理解；纸笔手写；一轮尽量给足讲解、变式、易错辨析和统一答案。
 - 训练流程：错题按共同缺口归类 → 必要基础 → 原题 → 独立变式 → 间隔复测。
-- 本轮进度：整理 [筑波生物学類入试术语](../vault/exams/tsukuba-biology/Index.md)。将 399 条 Notion 记录按同名合并为 314 个术语，分九个专题，保留日语读音、中文解释、日文参考答案和有差异的版本。30 条标注 2024–2026 年度，原题和题号待核实。[Notion 数据快照](../vault/raw/2026/11/18-tsukuba-biology-notion-fe2f03ea/source.json)。本批未产生用户练习或 AI 自检事件。
+- 近期资料：整理 [筑波生物学類入试术语](../vault/exams/tsukuba-biology/Index.md)。将 399 条 Notion 记录按同名合并为 314 个术语，分九个专题，保留日语读音、中文解释、日文参考答案和有差异的版本。30 条标注 2024–2026 年度，原题和题号待核实。[Notion 数据快照](../vault/raw/2026/11/18-tsukuba-biology-notion-fe2f03ea/source.json)。本批未产生用户练习或 AI 自检事件。
 - 覆盖结果：化学 2/16、生物 1/16，总体有卡及 active 覆盖 3/32（9.38%），有 active 且 stage≥2 为 0/32；P0 27、P1 0、P2 3；无大纲归属卡为 0。覆盖不代表整章齐全或真实掌握。
-- 自检边界：当前版本最新未作废 selfcheck ≥2/3 且来源有效才可 active。用户复习数据来自实际作答，当前共有 4 张历史起始 active 卡和 0 条练习事件。
+- 自检边界：当前版本最新未作废 selfcheck ≥2/3 且来源有效才可 active。用户复习数据来自实际作答，当前有 4 张历史起始 active 卡，已发出 3 道题，待用户作答。
 - 新对话入口：README → chat/current.md → vault/_atlas.md。维护时依次运行 rebuild → atlas → gap → check（含 validate）→ unittest。用户要求 study 时，按 AGENTS 从 P0 查重、取证、draft、自检、准入，再一次提交。
-- 地图日期：默认取最新历史事件的东京日期；当前无事件，显示“未指定（无事件）”。显式日期可用 `atlas --date YYYY-MM-DD`；validate 重放该参数，不依赖当前时间。
+- 地图日期：默认取最新历史事件的东京日期；本轮出题日期为 2026-11-18。显式日期可用 `atlas --date YYYY-MM-DD`；validate 重放该参数，不依赖当前时间。
 - 证据状态：4 张起始卡仍为 drafted，卡片内容待补原件。两份 JASSO 2026 版大纲 HTML 作为 Syllabus 范围依据。筑波术语的年份和参考答案来自 Notion 快照。
-- 仓库待答题：无已记录的待答题。旧聊天的逐题材料尚未逐项对照导入，作答表现以可定位的题目与用户答案为依据。
+- 本轮进度：发出首轮闭卷练习，共两道化学计算和一道筑波式日文短答。[练习批次](../vault/practice/Index.md#2026-11-18-第一轮闭卷练习)
+- 待答（会话 `S-20261118-7069fc5f`）：[第 1 题 CHEM-MOL-001](../vault/practice/events/Q-20261118-1-a90dc0af.md)、[第 2 题 CHEM-DENSITY-001](../vault/practice/events/Q-20261118-2-51160ea2.md)、[第 3 题 BIO-NA-001](../vault/practice/events/Q-20261118-3-4b1beb07.md)。化学记录列式和实际用时，生物记录日文短答。
 - 待核实：本次 EJU 的正式成绩与逐题结果、化学计算的具体卡点和用时。用户总体反馈不足以生成某知识点的 wrong 或 correct 事件。
-- 后续训练建议：同类计算先独立做对，再逐步限时，记录读题、反应关系、单位换算和算术各环节的卡点。具体题量和每日时长待按后续学习任务确定。
+- 后续训练：先批改本轮真实作答，根据列式、单位、算术与日语表达的证据辨别卡点，再选对应变式。
 - 下次 1：复测 [CHEM-MOL-001](../vault/knowledge/chemistry/CHEM-MOL-001.md)，记录质量、物质的量与粒子数换算的过程及用时。
 - 下次 2：复测 [CHEM-DENSITY-001](../vault/knowledge/chemistry/CHEM-DENSITY-001.md)，检查溶液质量、溶质质量和体积单位。
 - 下次 3：复测 [BIO-NA-001](../vault/knowledge/biology/BIO-NA-001.md)，用日语解释 DNA 与 RNA 的区别。
