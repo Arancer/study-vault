@@ -23,3 +23,11 @@ AI 每批出题或批改后在本页增加批次链接，便于人和后续 AI �
 - [第 1 题 核心错误](events/R-eceefbf1-32c2-41bc-8fbd-865c7efa0f75.md) · `CHEM-MOL-001`
 - [第 2 题 部分完成](events/R-1f5501fb-2330-4319-b05a-4cb77d1d8677.md) · `CHEM-DENSITY-001`
 - [第 3 题 知识点正确](events/R-3807cce8-7d24-49b5-bbf0-7ce1e66b1677.md) · `BIO-NA-001`
+
+## 2026-11-18 东理药学部 B 方式化学练习
+
+会话 `S-20261118-17da2998`。
+
+- [第 1 题 反応量と粒子数](events/Q-20261118-1-fd07af2e.md) · `CHEM-MOL-001`
+- [第 2 题 単位格子と密度](events/Q-20261118-2-c0bab852.md) · `CHEM-DENSITY-001`
+- [第 3、4 题 リン酸緩衝液・沈殿](../exams/tus-pharmacy-chemistry/Practice-2026-11-18.md)
