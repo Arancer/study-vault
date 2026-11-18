@@ -14,6 +14,7 @@ type: index
 
 - [DNA 与 RNA 的基本区别](biology/BIO-NA-001.md)
 - [双链 DNA 的碱基配对与氢键](biology/BIO-DNA-002.md)
+- [筑波大学 生物学類｜日语术语备考资料](../exams/tsukuba-biology/Index.md)
 
 ## 后续扩展
 
