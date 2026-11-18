@@ -31,3 +31,9 @@ AI 每批出题或批改后在本页增加批次链接，便于人和后续 AI �
 - [第 1 题 反応量と粒子数](events/Q-20261118-1-fd07af2e.md) · `CHEM-MOL-001`
 - [第 2 题 単位格子と密度](events/Q-20261118-2-c0bab852.md) · `CHEM-DENSITY-001`
 - [第 3、4 题 リン酸緩衝液・沈殿](../exams/tus-pharmacy-chemistry/Practice-2026-11-18.md)
+
+### 本轮批改
+
+- [第 1 题 思路正确，订正粒子数单位](events/R-1b5da5bd-562c-4822-9d65-5156f01ed56d.md) · `CHEM-MOL-001`
+- [第 2 题 未完成](events/R-7d7eece6-8226-4333-bfa8-2c5b85ae13c6.md) · `CHEM-DENSITY-001`
+- [第 3、4 题 未完成及补练](../exams/tus-pharmacy-chemistry/Practice-2026-11-18.md#本轮作答)

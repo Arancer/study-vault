@@ -15,8 +15,8 @@
 - 地图日期：默认取最新历史事件的东京日期；本轮出题日期为 2026-11-18。显式日期可用 `atlas --date YYYY-MM-DD`；validate 重放该参数，不依赖当前时间。
 - 证据状态：4 张起始卡仍为 drafted，卡片内容待补原件。两份 JASSO 2026 版大纲 HTML 作为 Syllabus 范围依据。筑波术语的年份和参考答案来自 Notion 快照。
 - 上轮：[首轮闭卷练习](../vault/practice/Index.md#2026-11-18-第一轮闭卷练习)三题已批改，两道化学题各用时 1 分钟。第 1 题除法数量级有误且漏按氧原子换算。第 2 题列式正确，首步乘法失误。第 3 题知识正确，日语构成关系已订正。
-- 本轮：[东理药学部 B 方式化学练习](../vault/practice/Index.md#2026-11-18-东理药学部-b-方式化学练习)。第 1 题 [Q-20261118-1-fd07af2e](../vault/practice/events/Q-20261118-1-fd07af2e.md) 和第 2 题 [Q-20261118-2-c0bab852](../vault/practice/events/Q-20261118-2-c0bab852.md) 待答。密度复测原定 11 月 19 日，按备考计划提前做一题晶胞换算。第 3、4 题为[缓冲液和沉淀专项](../vault/exams/tus-pharmacy-chemistry/Practice-2026-11-18.md)，当前没有对应的可抽取知识卡。
+- 本轮：[东理药学部 B 方式化学练习](../vault/practice/Index.md#2026-11-18-东理药学部-b-方式化学练习)已批改。第 1 题[思路正确](../vault/practice/events/R-1b5da5bd-562c-4822-9d65-5156f01ed56d.md)，两项数值正确，氧原子数单位需订正，总用时 3 分钟。第 2 题[未完成](../vault/practice/events/R-7d7eece6-8226-4333-bfa8-2c5b85ae13c6.md)，补练从单原子质量到晶胞质量。第 3、4 题[未完成](../vault/exams/tus-pharmacy-chemistry/Practice-2026-11-18.md#本轮作答)，补练中和余量和两步电离的起手式。
 - 待核实：本次 EJU 的正式成绩与逐题结果。
-- 下次 1：批改第 1 题，复核 [CHEM-MOL-001](../vault/knowledge/chemistry/CHEM-MOL-001.md) 的反应系数、粒子对象及数量级。
-- 下次 2：批改第 2 题，复核 [CHEM-DENSITY-001](../vault/knowledge/chemistry/CHEM-DENSITY-001.md) 中晶胞的质量、体积与长度单位。
-- 下次 3：核对第 3、4 题的中和与平衡列式，11 月 19 日按看板复测 [BIO-NA-001](../vault/knowledge/biology/BIO-NA-001.md)。
+- 下次 1：用 [CHEM-DENSITY-001](../vault/knowledge/chemistry/CHEM-DENSITY-001.md) 从单个原子质量、晶胞质量写到体积和边长，11 月 19 日复测。
+- 下次 2：11 月 19 日复测 [CHEM-MOL-001](../vault/knowledge/chemistry/CHEM-MOL-001.md)，每一步写出单位，检查最终粒子数。
+- 下次 3：11 月 19 日复测 [BIO-NA-001](../vault/knowledge/biology/BIO-NA-001.md)，用一句日语比较 DNA 和 RNA 的构成。
