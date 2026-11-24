@@ -16,7 +16,6 @@
 | admire | 钦佩、欣赏 | 12 |
 | advantage | 优势、有利条件 | 21 |
 | affection | 喜爱、感情 | 17 |
-| afford | 负担得起（动词，常和 can 或 could 连用） | 11 |
 | ambitious | 有抱负的、雄心勃勃的 | 08 |
 | annuity | 年金 | 16 |
 | anxious | 焦虑的、担心的 | 13 |
@@ -25,7 +24,6 @@
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | arrogant | 傲慢的、自大的 | 13 |
 | ashamed | 感到羞愧的（原笔记写 ashame，依语境整理） | 17 |
-| assume | 假设、以为 | 11 |
 | at stake | 处于利害关头、面临风险 | 19 |
 | be admitted to | 被……录取、准许进入…… | 15 |
 | bore | 使人感到无聊（动词） | 14 |
@@ -95,7 +93,6 @@
 | lawsuit | 诉讼、官司 | 18 |
 | lawyer | 律师 | 18 |
 | livestock | 家畜、牲畜 | 16 |
-| loyal | 忠诚的 | 14 |
 | make judgments | 作判断、作评价 | 18 |
 | meet expectations | 达到预期、符合期望 | 14 |
 | miracle | 奇迹 | 06 |
@@ -116,7 +113,6 @@
 | pleasant | 令人愉快的、舒适的 | 10 |
 | policy | 政策、方针、规定，也可指保险单 | 14、18 |
 | pose a threat | 构成威胁 | 14 |
-| predict | 预测 | 14 |
 | presentable | 仪表整洁的、拿得出手的 | 13 |
 | price | 价格 | 10 |
 | principal | 校长、本金（名词）、主要的（形容词） | 18 |
@@ -150,7 +146,6 @@
 | train | 训练、培训（动词） | 12 |
 | treasured | 珍爱的、珍视的 | 17 |
 | trial | 审判、试验、试用 | 18 |
-| trustworthy | 值得信赖的 | 14 |
 | typhoon | 台风 | 19 |
 | upset | 心烦的、难过的 | 06 |
 | virtue | 美德、优点 | 13 |
