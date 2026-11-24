@@ -13,7 +13,6 @@
 | actor | 演员，可泛指演员或指男演员 | 13 |
 | actress | 女演员 | 13 |
 | address | 处理、应对（动词）、地址（名词） | 19 |
-| admire | 钦佩、欣赏 | 12 |
 | affection | 喜爱、感情 | 17 |
 | ambitious | 有抱负的、雄心勃勃的 | 08 |
 | annuity | 年金 | 16 |
@@ -30,14 +29,12 @@
 | climate change | 气候变化 | 19 |
 | clip | 擦碰、轻撞（动词） | 04 |
 | common | 常见的、共同的 | 01、19 |
-| compliment | 赞美、称赞 | 03 |
 | constitute | 构成、组成（动词） | 17 |
 | constitution | 宪法，也可指构成或体质（名词） | 17 |
 | cost | 花费（动词）、成本或费用（名词） | 10 |
 | costly | 昂贵的、代价高的 | 10 |
 | courage | 勇气 | 05 |
 | courageous | 勇敢的、有勇气的 | 05 |
-| criticize | 批评 | 09 |
 | curious about | 对……好奇 | 20 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
@@ -66,7 +63,6 @@
 | fancy | 精致的、讲究的 | 10 |
 | flood | 洪水（名词）、淹没（动词） | 19 |
 | foster | 促进、培养、寄养 | 17 |
-| frank | 坦率的、直言的 | 08 |
 | future generations | 后代、子孙后代 | 20 |
 | gain | 获得、增加 | 17 |
 | grief | 悲痛，尤指因失去亲友而产生的悲痛 | 06 |
@@ -106,7 +102,6 @@
 | probing | 探究性的、深入追问的 | 17 |
 | prosecute | 起诉、提起公诉 | 18 |
 | prosecutor | 检察官、公诉人 | 18 |
-| proud | 自豪的 | 05 |
 | provision | 条款、规定、提供或供应 | 01 |
 | realize | 意识到、实现 | 21 |
 | salesperson | 销售人员 | 16 |
