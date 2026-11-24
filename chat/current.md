@@ -2,13 +2,14 @@
 
 [项目入口](../README.md) · [全库地图](../vault/_atlas.md) · [长期知识](../vault/Home.md)
 
-- 更新日期：2026-11-18（Asia/Tokyo）。
+- 更新日期：2026-11-24（Asia/Tokyo）。
 - 当前阶段：用户已完成本次 EJU。后续化学以[東京理科大学 薬学部 B 方式化学备考](../vault/exams/tus-pharmacy-chemistry/Index.md)为主，目标为生命創薬科学科，并继续练化学计算的速度与熟练度。
 - 用户考后反馈：已尽力作答，化学计算的反应速度和熟练度不足。来源为本对话用户“考完了，尽力写了……”的自述，作为后续训练需求。
 - 学习偏好：简洁、高信息量、容易理解；纸笔手写；一轮尽量给足讲解、变式、易错辨析和统一答案。
 - 训练流程：错题按共同缺口归类 → 必要基础 → 原题 → 独立变式 → 间隔复测。
 - 化学资料：已核对 2025、2026 两套药学部 B 方式卷及 A4、R4 对照卷。按逐题索引练计量速度、酸碱与沉淀、有机结构推断、糖类与高分子、氧化还原，并用[日文手写诊断练习](../vault/exams/tus-pharmacy-chemistry/Practice.md)定位卡点。A4、R4 的学部及入试方式待核实。
 - 近期资料：整理 [筑波生物学類入试术语](../vault/exams/tsukuba-biology/Index.md)。将 399 条 Notion 记录按同名合并为 314 个术语，分九个专题，保留日语读音、中文解释、日文参考答案和有差异的版本。30 条标注 2024–2026 年度，原题和题号待核实。[Notion 数据快照](../vault/raw/2026/11/18-tsukuba-biology-notion-fe2f03ea/source.json)。本批未产生用户练习或 AI 自检事件。
+- 托业：已导入 [TOEIC 词汇复习](../vault/exams/toeic-vocabulary/Index.md)。已复习 119 项，待复习 446 项（其中 ▲ 150 项）。下轮先复测 compensation、approve、remove、postpone，再从 ▲ 区抽 5 项。
 - 覆盖结果：化学 2/16、生物 1/16，总体有卡及 active 覆盖 3/32（9.38%），有 active 且 stage≥2 为 0/32；P0 27、P1 0、P2 3；无大纲归属卡为 0。覆盖不代表整章齐全或真实掌握。
 - 自检边界：当前版本最新未作废 selfcheck ≥2/3 且来源有效才可 active。用户复习数据来自实际作答，当前有 4 张历史起始 active 卡，上一轮三道题均已批改。
 - 新对话入口：README → chat/current.md → vault/_atlas.md。维护时依次运行 rebuild → atlas → gap → check（含 validate）→ unittest。用户要求 study 时，按 AGENTS 从 P0 查重、取证、draft、自检、准入，再一次提交。
