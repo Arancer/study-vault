@@ -17,7 +17,6 @@
 | affection | 喜爱、感情 | 17 |
 | ambitious | 有抱负的、雄心勃勃的 | 08 |
 | annuity | 年金 | 16 |
-| anxious | 焦虑的、担心的 | 13 |
 | appetite | 食欲、胃口 | 10 |
 | appetizer | 开胃菜、前菜 | 10 |
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
@@ -92,14 +91,11 @@
 | miracle | 奇迹 | 06 |
 | mission | 任务、使命 | 14 |
 | mutual | 相互的、共同的 | 17 |
-| nervous | 紧张的 | 13 |
 | occur | 发生、出现 | 07、19 |
 | on the spot | 当场、立刻 | 14 |
 | on trial | 在受审 | 18 |
-| optimistic | 乐观的 | 09 |
 | oral | 口头的 | 18 |
 | pass through | 经过、穿过 | 04 |
-| pessimistic | 悲观的 | 09 |
 | pilot | 飞行员 | 05 |
 | plea | 恳求、请求，法律语境中指答辩 | 18 |
 | policy | 政策、方针、规定，也可指保险单 | 14、18 |
@@ -137,7 +133,6 @@
 | treasured | 珍爱的、珍视的 | 17 |
 | trial | 审判、试验、试用 | 18 |
 | typhoon | 台风 | 19 |
-| upset | 心烦的、难过的 | 06 |
 | virtue | 美德、优点 | 13 |
 | warrant | 授权令，如逮捕令、搜查令 | 18 |
 | wisdom tooth | 智齿 | 19 |
