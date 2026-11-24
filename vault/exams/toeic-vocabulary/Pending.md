@@ -8,7 +8,6 @@
 
 | 单词或词组 | 中文 | 笔记页 |
 | --- | --- | --- |
-| accelerate | 加速 | 19 |
 | act | 行动、表演（动词） | 13 |
 | actor | 演员，可泛指演员或指男演员 | 13 |
 | actress | 女演员 | 13 |
@@ -49,7 +48,6 @@
 | disturb | 打扰、扰乱 | 18 |
 | disturbing | 令人不安的 | 17 |
 | don't bother | 不用费心、不必麻烦 | 18 |
-| drastic | 剧烈的、力度很大的 | 05 |
 | draw lots | 抽签 | 15 |
 | draw someone's attention | 吸引某人的注意 | 15 |
 | drought | 干旱 | 19 |
@@ -109,8 +107,6 @@
 | shopkeeper | 店主 | 16 |
 | shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
-| stable | 稳定的 | 05 |
-| steady | 稳定的、持续的 | 10 |
 | subjective | 主观的 | 12 |
 | suppose | 认为、假设（be supposed to 常表示应该、原本应当） | 06 |
 | surroundings | 周边环境（复数名词） | 10 |
@@ -119,7 +115,6 @@
 | terrify | 使人非常害怕 | 09 |
 | terrifying | 令人恐惧的 | 09 |
 | tornado | 龙卷风 | 19 |
-| tough | 困难的、棘手的、坚韧的 | 14 |
 | treasured | 珍爱的、珍视的 | 17 |
 | trial | 审判、试验、试用 | 18 |
 | typhoon | 台风 | 19 |
