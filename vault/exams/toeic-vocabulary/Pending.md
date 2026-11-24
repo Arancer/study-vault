@@ -23,7 +23,6 @@
 | arrogant | 傲慢的、自大的 | 13 |
 | ashamed | 感到羞愧的（原笔记写 ashame，依语境整理） | 17 |
 | at stake | 处于利害关头、面临风险 | 19 |
-| be admitted to | 被……录取、准许进入…… | 15 |
 | bore | 使人感到无聊（动词） | 14 |
 | certain qualities | 某些特质 | 07 |
 | circumstance | 情况、条件（常用复数 circumstances） | 03 |
@@ -110,9 +109,6 @@
 | proud | 自豪的 | 05 |
 | provision | 条款、规定、提供或供应 | 01 |
 | realize | 意识到、实现 | 21 |
-| receive a certificate | 获得证书 | 12 |
-| receive a letter | 收到一封信 | 12 |
-| receive training | 接受培训 | 12 |
 | salesperson | 销售人员 | 16 |
 | sheriff | 美国的县治安官 | 18 |
 | shopkeeper | 店主 | 16 |
@@ -129,7 +125,6 @@
 | terrifying | 令人恐惧的 | 09 |
 | tornado | 龙卷风 | 19 |
 | tough | 困难的、棘手的、坚韧的 | 14 |
-| train | 训练、培训（动词） | 12 |
 | treasured | 珍爱的、珍视的 | 17 |
 | trial | 审判、试验、试用 | 18 |
 | typhoon | 台风 | 19 |
