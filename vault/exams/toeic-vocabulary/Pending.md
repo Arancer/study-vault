@@ -14,7 +14,6 @@
 | actress | 女演员 | 13 |
 | address | 处理、应对（动词）、地址（名词） | 19 |
 | admire | 钦佩、欣赏 | 12 |
-| advantage | 优势、有利条件 | 21 |
 | affection | 喜爱、感情 | 17 |
 | ambitious | 有抱负的、雄心勃勃的 | 08 |
 | annuity | 年金 | 16 |
@@ -54,7 +53,6 @@
 | defense | 防御、辩护、辩方 | 18 |
 | depression | 抑郁、经济萧条 | 02 |
 | desperate | 绝望的、迫切需要的 | 09 |
-| disadvantage | 劣势、不利条件 | 21 |
 | distance | 距离 | 10 |
 | disturb | 打扰、扰乱 | 18 |
 | disturbing | 令人不安的 | 17 |
@@ -68,7 +66,6 @@
 | engaged | 订婚的、忙于……的 | 10 |
 | evolution | 演变、进化（名词） | 16 |
 | evolve | 发展、演变、进化（动词） | 16 |
-| expect | 预期、预计、期待 | 08 |
 | factory | 工厂 | 14 |
 | famine | 饥荒 | 19 |
 | fancy | 精致的、讲究的 | 10 |
@@ -102,7 +99,6 @@
 | occur | 发生、出现 | 07、19 |
 | on the spot | 当场、立刻 | 14 |
 | on trial | 在受审 | 18 |
-| opportunity | 机会 | 13 |
 | optimistic | 乐观的 | 09 |
 | oral | 口头的 | 18 |
 | ornament | 装饰物、饰品 | 11 |
@@ -131,7 +127,6 @@
 | shopkeeper | 店主 | 16 |
 | shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
-| specific | 特定的、具体的 | 07 |
 | stable | 稳定的 | 05 |
 | steady | 稳定的、持续的 | 10 |
 | subjective | 主观的 | 12 |
