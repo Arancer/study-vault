@@ -11,7 +11,6 @@
 | act | 行动、表演（动词） | 13 |
 | actor | 演员，可泛指演员或指男演员 | 13 |
 | actress | 女演员 | 13 |
-| address | 处理、应对（动词）、地址（名词） | 19 |
 | affection | 喜爱、感情 | 17 |
 | ambitious | 有抱负的、雄心勃勃的 | 08 |
 | annuity | 年金 | 16 |
@@ -37,7 +36,6 @@
 | curious about | 对……好奇 | 20 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
-| deal with | 处理、应对 | 14 |
 | decent | 体面的、得体的、还不错的 | 13 |
 | defend | 防御、为……辩护 | 18 |
 | defendant | 被告 | 18 |
@@ -69,7 +67,6 @@
 | heat wave | 热浪 | 19 |
 | hint | 提示、线索 | 14 |
 | hurricane | 飓风 | 19 |
-| immediate | 立即的、即刻的（形容词） | 19 |
 | inappropriate | 不合适的、不恰当的 | 13 |
 | intended | 预定的、预期的，也可作 intend（打算）的过去式或过去分词 | 17 |
 | intensify | 增强、加剧（动词） | 20 |
@@ -85,7 +82,6 @@
 | mission | 任务、使命 | 14 |
 | mutual | 相互的、共同的 | 17 |
 | occur | 发生、出现 | 07、19 |
-| on the spot | 当场、立刻 | 14 |
 | on trial | 在受审 | 18 |
 | oral | 口头的 | 18 |
 | pass through | 经过、穿过 | 04 |
@@ -110,7 +106,6 @@
 | subjective | 主观的 | 12 |
 | suppose | 认为、假设（be supposed to 常表示应该、原本应当） | 06 |
 | surroundings | 周边环境（复数名词） | 10 |
-| tackle | 着手处理、应对（难题） | 20 |
 | terrible | 糟糕的、可怕的 | 09 |
 | terrify | 使人非常害怕 | 09 |
 | terrifying | 令人恐惧的 | 09 |
