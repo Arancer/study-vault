@@ -26,7 +26,6 @@
 | at stake | 处于利害关头、面临风险 | 19 |
 | be admitted to | 被……录取、准许进入…… | 15 |
 | bore | 使人感到无聊（动词） | 14 |
-| candle | 蜡烛 | 11 |
 | certain qualities | 某些特质 | 07 |
 | circumstance | 情况、条件（常用复数 circumstances） | 03 |
 | clerk | 职员、店员、书记员 | 18 |
@@ -46,8 +45,6 @@
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
 | deal with | 处理、应对 | 14 |
 | decent | 体面的、得体的、还不错的 | 13 |
-| decorate | 装饰（动词） | 11 |
-| decoration | 装饰、装饰品（名词） | 11 |
 | defend | 防御、为……辩护 | 18 |
 | defendant | 被告 | 18 |
 | defense | 防御、辩护、辩方 | 18 |
@@ -101,12 +98,10 @@
 | on trial | 在受审 | 18 |
 | optimistic | 乐观的 | 09 |
 | oral | 口头的 | 18 |
-| ornament | 装饰物、饰品 | 11 |
 | pass through | 经过、穿过 | 04 |
 | pessimistic | 悲观的 | 09 |
 | pilot | 飞行员 | 05 |
 | plea | 恳求、请求，法律语境中指答辩 | 18 |
-| pleasant | 令人愉快的、舒适的 | 10 |
 | policy | 政策、方针、规定，也可指保险单 | 14、18 |
 | pose a threat | 构成威胁 | 14 |
 | presentable | 仪表整洁的、拿得出手的 | 13 |
