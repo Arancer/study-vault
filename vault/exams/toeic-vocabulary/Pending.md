@@ -16,12 +16,10 @@
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | bore | 使人感到无聊（动词） | 14 |
 | certain qualities | 某些特质 | 07 |
-| clip | 擦碰、轻撞（动词） | 04 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
 | depression | 抑郁、经济萧条 | 02 |
 | desperate | 绝望的、迫切需要的 | 09 |
-| distance | 距离 | 10 |
 | don't bother | 不用费心、不必麻烦 | 18 |
 | draw lots | 抽签 | 15 |
 | engaged | 订婚的、忙于……的 | 10 |
@@ -32,9 +30,6 @@
 | livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
-| pass through | 经过、穿过 | 04 |
-| pilot | 飞行员 | 05 |
-| shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
 | terrible | 糟糕的、可怕的 | 09 |
 | terrify | 使人非常害怕 | 09 |
