@@ -14,7 +14,6 @@
 | affection | 喜爱、感情 | 17 |
 | annuity | 年金 | 16 |
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
-| bore | 使人感到无聊（动词） | 14 |
 | certain qualities | 某些特质 | 07 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
@@ -31,13 +30,9 @@
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
-| terrible | 糟糕的、可怕的 | 09 |
-| terrify | 使人非常害怕 | 09 |
-| terrifying | 令人恐惧的 | 09 |
 | tornado | 龙卷风 | 19 |
 | typhoon | 台风 | 19 |
 | wisdom tooth | 智齿 | 19 |
-| worst | 最差的、最糟糕的 | 14 |
 
 ## 其余待复习
 
