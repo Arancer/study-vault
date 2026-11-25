@@ -32,20 +32,15 @@
 | livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
-| on trial | 在受审 | 18 |
 | pass through | 经过、穿过 | 04 |
 | pilot | 飞行员 | 05 |
-| plea | 恳求、请求，法律语境中指答辩 | 18 |
-| sheriff | 美国的县治安官 | 18 |
 | shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
 | terrible | 糟糕的、可怕的 | 09 |
 | terrify | 使人非常害怕 | 09 |
 | terrifying | 令人恐惧的 | 09 |
 | tornado | 龙卷风 | 19 |
-| trial | 审判、试验、试用 | 18 |
 | typhoon | 台风 | 19 |
-| warrant | 授权令，如逮捕令、搜查令 | 18 |
 | wisdom tooth | 智齿 | 19 |
 | worst | 最差的、最糟糕的 | 14 |
 
