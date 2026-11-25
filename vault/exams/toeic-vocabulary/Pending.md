@@ -19,8 +19,6 @@
 | clip | 擦碰、轻撞（动词） | 04 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
-| defend | 防御、为……辩护 | 18 |
-| defense | 防御、辩护、辩方 | 18 |
 | depression | 抑郁、经济萧条 | 02 |
 | desperate | 绝望的、迫切需要的 | 09 |
 | distance | 距离 | 10 |
@@ -31,7 +29,6 @@
 | grumpy | 脾气坏的、爱发牢骚的 | 09 |
 | hurricane | 飓风 | 19 |
 | lantern | 灯笼 | 16 |
-| lawsuit | 诉讼、官司 | 18 |
 | livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
@@ -39,8 +36,6 @@
 | pass through | 经过、穿过 | 04 |
 | pilot | 飞行员 | 05 |
 | plea | 恳求、请求，法律语境中指答辩 | 18 |
-| prosecute | 起诉、提起公诉 | 18 |
-| prosecutor | 检察官、公诉人 | 18 |
 | sheriff | 美国的县治安官 | 18 |
 | shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
