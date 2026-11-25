@@ -14,8 +14,6 @@
 | affection | 喜爱、感情 | 17 |
 | ambitious | 有抱负的、雄心勃勃的 | 08 |
 | annuity | 年金 | 16 |
-| appetite | 食欲、胃口 | 10 |
-| appetizer | 开胃菜、前菜 | 10 |
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | arrogant | 傲慢的、自大的 | 13 |
 | ashamed | 感到羞愧的（原笔记写 ashame，依语境整理） | 17 |
@@ -30,7 +28,6 @@
 | constitute | 构成、组成（动词） | 17 |
 | constitution | 宪法，也可指构成或体质（名词） | 17 |
 | cost | 花费（动词）、成本或费用（名词） | 10 |
-| costly | 昂贵的、代价高的 | 10 |
 | courage | 勇气 | 05 |
 | courageous | 勇敢的、有勇气的 | 05 |
 | curious about | 对……好奇 | 20 |
@@ -56,7 +53,6 @@
 | evolve | 发展、演变、进化（动词） | 16 |
 | factory | 工厂 | 14 |
 | famine | 饥荒 | 19 |
-| fancy | 精致的、讲究的 | 10 |
 | flood | 洪水（名词）、淹没（动词） | 19 |
 | foster | 促进、培养、寄养 | 17 |
 | future generations | 后代、子孙后代 | 20 |
@@ -105,7 +101,6 @@
 | sorrow | 悲伤、悲痛 | 06 |
 | subjective | 主观的 | 12 |
 | suppose | 认为、假设（be supposed to 常表示应该、原本应当） | 06 |
-| surroundings | 周边环境（复数名词） | 10 |
 | terrible | 糟糕的、可怕的 | 09 |
 | terrify | 使人非常害怕 | 09 |
 | terrifying | 令人恐惧的 | 09 |
