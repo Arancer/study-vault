@@ -13,18 +13,13 @@
 | certain qualities | 某些特质 | 07 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
-| depression | 抑郁、经济萧条 | 02 |
-| desperate | 绝望的、迫切需要的 | 09 |
 | don't bother | 不用费心、不必麻烦 | 18 |
 | draw lots | 抽签 | 15 |
-| grief | 悲痛，尤指因失去亲友而产生的悲痛 | 06 |
-| grumpy | 脾气坏的、爱发牢骚的 | 09 |
 | hurricane | 飓风 | 19 |
 | lantern | 灯笼 | 16 |
 | livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
-| sorrow | 悲伤、悲痛 | 06 |
 | tornado | 龙卷风 | 19 |
 | typhoon | 台风 | 19 |
 | wisdom tooth | 智齿 | 19 |
