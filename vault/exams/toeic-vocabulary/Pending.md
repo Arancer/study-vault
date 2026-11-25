@@ -27,7 +27,6 @@
 | common | 常见的、共同的 | 01、19 |
 | constitute | 构成、组成（动词） | 17 |
 | constitution | 宪法，也可指构成或体质（名词） | 17 |
-| cost | 花费（动词）、成本或费用（名词） | 10 |
 | courage | 勇气 | 05 |
 | courageous | 勇敢的、有勇气的 | 05 |
 | curious about | 对……好奇 | 20 |
@@ -83,16 +82,12 @@
 | pass through | 经过、穿过 | 04 |
 | pilot | 飞行员 | 05 |
 | plea | 恳求、请求，法律语境中指答辩 | 18 |
-| policy | 政策、方针、规定，也可指保险单 | 14、18 |
 | pose a threat | 构成威胁 | 14 |
 | presentable | 仪表整洁的、拿得出手的 | 13 |
-| price | 价格 | 10 |
 | principal | 校长、本金（名词）、主要的（形容词） | 18 |
-| principle | 原则、原理 | 18 |
 | probing | 探究性的、深入追问的 | 17 |
 | prosecute | 起诉、提起公诉 | 18 |
 | prosecutor | 检察官、公诉人 | 18 |
-| provision | 条款、规定、提供或供应 | 01 |
 | realize | 意识到、实现 | 21 |
 | salesperson | 销售人员 | 16 |
 | sheriff | 美国的县治安官 | 18 |
