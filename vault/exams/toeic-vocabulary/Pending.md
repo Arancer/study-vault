@@ -15,10 +15,8 @@
 | annuity | 年金 | 16 |
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | ashamed | 感到羞愧的（原笔记写 ashame，依语境整理） | 17 |
-| at stake | 处于利害关头、面临风险 | 19 |
 | bore | 使人感到无聊（动词） | 14 |
 | certain qualities | 某些特质 | 07 |
-| circumstance | 情况、条件（常用复数 circumstances） | 03 |
 | climate change | 气候变化 | 19 |
 | clip | 擦碰、轻撞（动词） | 04 |
 | common | 常见的、共同的 | 01、19 |
@@ -55,7 +53,6 @@
 | hint | 提示、线索 | 14 |
 | hurricane | 飓风 | 19 |
 | intended | 预定的、预期的，也可作 intend（打算）的过去式或过去分词 | 17 |
-| intensify | 增强、加剧（动词） | 20 |
 | judge | 法官（名词）、判断或评判（动词） | 18 |
 | jury | 陪审团 | 18 |
 | lantern | 灯笼 | 16 |
@@ -64,13 +61,11 @@
 | livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
-| occur | 发生、出现 | 07、19 |
 | on trial | 在受审 | 18 |
 | oral | 口头的 | 18 |
 | pass through | 经过、穿过 | 04 |
 | pilot | 飞行员 | 05 |
 | plea | 恳求、请求，法律语境中指答辩 | 18 |
-| pose a threat | 构成威胁 | 14 |
 | principal | 校长、本金（名词）、主要的（形容词） | 18 |
 | probing | 探究性的、深入追问的 | 17 |
 | prosecute | 起诉、提起公诉 | 18 |
