@@ -16,7 +16,6 @@
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | bore | 使人感到无聊（动词） | 14 |
 | certain qualities | 某些特质 | 07 |
-| climate change | 气候变化 | 19 |
 | clip | 擦碰、轻撞（动词） | 04 |
 | constitute | 构成、组成（动词） | 17 |
 | constitution | 宪法，也可指构成或体质（名词） | 17 |
@@ -32,17 +31,13 @@
 | distance | 距离 | 10 |
 | don't bother | 不用费心、不必麻烦 | 18 |
 | draw lots | 抽签 | 15 |
-| drought | 干旱 | 19 |
 | endure | 忍受、经受 | 08 |
 | engaged | 订婚的、忙于……的 | 10 |
 | evolution | 演变、进化（名词） | 16 |
 | evolve | 发展、演变、进化（动词） | 16 |
-| famine | 饥荒 | 19 |
-| flood | 洪水（名词）、淹没（动词） | 19 |
 | future generations | 后代、子孙后代 | 20 |
 | grief | 悲痛，尤指因失去亲友而产生的悲痛 | 06 |
 | grumpy | 脾气坏的、爱发牢骚的 | 09 |
-| heat wave | 热浪 | 19 |
 | hint | 提示、线索 | 14 |
 | hurricane | 飓风 | 19 |
 | judge | 法官（名词）、判断或评判（动词） | 18 |
