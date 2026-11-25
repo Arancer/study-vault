@@ -19,12 +19,10 @@
 | certain qualities | 某些特质 | 07 |
 | climate change | 气候变化 | 19 |
 | clip | 擦碰、轻撞（动词） | 04 |
-| common | 常见的、共同的 | 01、19 |
 | constitute | 构成、组成（动词） | 17 |
 | constitution | 宪法，也可指构成或体质（名词） | 17 |
 | courage | 勇气 | 05 |
 | courageous | 勇敢的、有勇气的 | 05 |
-| curious about | 对……好奇 | 20 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
 | defend | 防御、为……辩护 | 18 |
@@ -52,7 +50,6 @@
 | heat wave | 热浪 | 19 |
 | hint | 提示、线索 | 14 |
 | hurricane | 飓风 | 19 |
-| intended | 预定的、预期的，也可作 intend（打算）的过去式或过去分词 | 17 |
 | judge | 法官（名词）、判断或评判（动词） | 18 |
 | jury | 陪审团 | 18 |
 | lantern | 灯笼 | 16 |
@@ -70,12 +67,10 @@
 | probing | 探究性的、深入追问的 | 17 |
 | prosecute | 起诉、提起公诉 | 18 |
 | prosecutor | 检察官、公诉人 | 18 |
-| realize | 意识到、实现 | 21 |
 | sheriff | 美国的县治安官 | 18 |
 | shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
 | subjective | 主观的 | 12 |
-| suppose | 认为、假设（be supposed to 常表示应该、原本应当） | 06 |
 | terrible | 糟糕的、可怕的 | 09 |
 | terrify | 使人非常害怕 | 09 |
 | terrifying | 令人恐惧的 | 09 |
