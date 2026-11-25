@@ -11,7 +11,7 @@
 
 原标 ▲ 的 257 项已完成首轮讲解。目前已复习 269 项，待复习 296 项，后者均为原笔记未标 ▲ 的词汇或词组。“已复习”表示本轮已讲解、订正或测试过，回忆结果按用户实际作答或反馈记录。
 
-下一步先复测已复习页中有明确卡点反馈的 **circumstance、intensity、compensation、approve、remove、postpone**，再对未标 ▲ 的待复习词分批自测筛查，针对实际卡点补讲。
+卡点复测 R01 中，用户自评 **circumstance、intensity、compensation、approve、remove、postpone**“全都会”，已记录为自评已会，后续穿插抽查。下一步对未标 ▲ 的待复习词分批自测筛查，针对实际卡点补讲。自评结果与逐项作答分别记录。
 
 ## 来源和订正
 
