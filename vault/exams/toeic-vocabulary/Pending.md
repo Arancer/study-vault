@@ -21,7 +21,6 @@
 | bore | 使人感到无聊（动词） | 14 |
 | certain qualities | 某些特质 | 07 |
 | circumstance | 情况、条件（常用复数 circumstances） | 03 |
-| clerk | 职员、店员、书记员 | 18 |
 | climate change | 气候变化 | 19 |
 | clip | 擦碰、轻撞（动词） | 04 |
 | common | 常见的、共同的 | 01、19 |
@@ -50,7 +49,6 @@
 | engaged | 订婚的、忙于……的 | 10 |
 | evolution | 演变、进化（名词） | 16 |
 | evolve | 发展、演变、进化（动词） | 16 |
-| factory | 工厂 | 14 |
 | famine | 饥荒 | 19 |
 | flood | 洪水（名词）、淹没（动词） | 19 |
 | foster | 促进、培养、寄养 | 17 |
@@ -74,7 +72,6 @@
 | make judgments | 作判断、作评价 | 18 |
 | meet expectations | 达到预期、符合期望 | 14 |
 | miracle | 奇迹 | 06 |
-| mission | 任务、使命 | 14 |
 | mutual | 相互的、共同的 | 17 |
 | occur | 发生、出现 | 07、19 |
 | on trial | 在受审 | 18 |
@@ -89,9 +86,7 @@
 | prosecute | 起诉、提起公诉 | 18 |
 | prosecutor | 检察官、公诉人 | 18 |
 | realize | 意识到、实现 | 21 |
-| salesperson | 销售人员 | 16 |
 | sheriff | 美国的县治安官 | 18 |
-| shopkeeper | 店主 | 16 |
 | shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
 | subjective | 主观的 | 12 |
