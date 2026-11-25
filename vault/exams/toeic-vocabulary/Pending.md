@@ -8,16 +8,11 @@
 
 | 单词或词组 | 中文 | 笔记页 |
 | --- | --- | --- |
-| annuity | 年金 | 16 |
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | certain qualities | 某些特质 | 07 |
-| custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
 | don't bother | 不用费心、不必麻烦 | 18 |
-| draw lots | 抽签 | 15 |
 | hurricane | 飓风 | 19 |
-| lantern | 灯笼 | 16 |
-| livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
 | tornado | 龙卷风 | 19 |
