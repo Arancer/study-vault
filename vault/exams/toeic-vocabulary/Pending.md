@@ -10,14 +10,9 @@
 | --- | --- | --- |
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | certain qualities | 某些特质 | 07 |
-| cyclone | 气旋、热带气旋（热带气象语境） | 19 |
 | don't bother | 不用费心、不必麻烦 | 18 |
-| hurricane | 飓风 | 19 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
-| tornado | 龙卷风 | 19 |
-| typhoon | 台风 | 19 |
-| wisdom tooth | 智齿 | 19 |
 
 ## 其余待复习
 
