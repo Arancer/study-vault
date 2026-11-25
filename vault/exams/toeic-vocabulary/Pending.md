@@ -8,10 +8,6 @@
 
 | 单词或词组 | 中文 | 笔记页 |
 | --- | --- | --- |
-| act | 行动、表演（动词） | 13 |
-| actor | 演员，可泛指演员或指男演员 | 13 |
-| actress | 女演员 | 13 |
-| affection | 喜爱、感情 | 17 |
 | annuity | 年金 | 16 |
 | Are you decent? | 你穿好衣服了吗？（进门前询问） | 13 |
 | certain qualities | 某些特质 | 07 |
@@ -21,7 +17,6 @@
 | desperate | 绝望的、迫切需要的 | 09 |
 | don't bother | 不用费心、不必麻烦 | 18 |
 | draw lots | 抽签 | 15 |
-| engaged | 订婚的、忙于……的 | 10 |
 | grief | 悲痛，尤指因失去亲友而产生的悲痛 | 06 |
 | grumpy | 脾气坏的、爱发牢骚的 | 09 |
 | hurricane | 飓风 | 19 |
