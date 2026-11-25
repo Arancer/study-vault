@@ -39,7 +39,6 @@
 | disturbing | 令人不安的 | 17 |
 | don't bother | 不用费心、不必麻烦 | 18 |
 | draw lots | 抽签 | 15 |
-| draw someone's attention | 吸引某人的注意 | 15 |
 | drought | 干旱 | 19 |
 | embarrassing | 令人尴尬的 | 17 |
 | endure | 忍受、经受 | 08 |
@@ -48,9 +47,7 @@
 | evolve | 发展、演变、进化（动词） | 16 |
 | famine | 饥荒 | 19 |
 | flood | 洪水（名词）、淹没（动词） | 19 |
-| foster | 促进、培养、寄养 | 17 |
 | future generations | 后代、子孙后代 | 20 |
-| gain | 获得、增加 | 17 |
 | grief | 悲痛，尤指因失去亲友而产生的悲痛 | 06 |
 | grumpy | 脾气坏的、爱发牢骚的 | 09 |
 | guilty | 有罪的、感到内疚的 | 18 |
@@ -66,9 +63,7 @@
 | lawyer | 律师 | 18 |
 | livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
-| meet expectations | 达到预期、符合期望 | 14 |
 | miracle | 奇迹 | 06 |
-| mutual | 相互的、共同的 | 17 |
 | occur | 发生、出现 | 07、19 |
 | on trial | 在受审 | 18 |
 | oral | 口头的 | 18 |
