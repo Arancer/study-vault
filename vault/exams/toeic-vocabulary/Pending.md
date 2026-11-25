@@ -38,7 +38,6 @@
 | future generations | 后代、子孙后代 | 20 |
 | grief | 悲痛，尤指因失去亲友而产生的悲痛 | 06 |
 | grumpy | 脾气坏的、爱发牢骚的 | 09 |
-| hint | 提示、线索 | 14 |
 | hurricane | 飓风 | 19 |
 | judge | 法官（名词）、判断或评判（动词） | 18 |
 | jury | 陪审团 | 18 |
@@ -49,18 +48,14 @@
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
 | on trial | 在受审 | 18 |
-| oral | 口头的 | 18 |
 | pass through | 经过、穿过 | 04 |
 | pilot | 飞行员 | 05 |
 | plea | 恳求、请求，法律语境中指答辩 | 18 |
-| principal | 校长、本金（名词）、主要的（形容词） | 18 |
-| probing | 探究性的、深入追问的 | 17 |
 | prosecute | 起诉、提起公诉 | 18 |
 | prosecutor | 检察官、公诉人 | 18 |
 | sheriff | 美国的县治安官 | 18 |
 | shore | 岸、岸边 | 06 |
 | sorrow | 悲伤、悲痛 | 06 |
-| subjective | 主观的 | 12 |
 | terrible | 糟糕的、可怕的 | 09 |
 | terrify | 使人非常害怕 | 09 |
 | terrifying | 令人恐惧的 | 09 |
