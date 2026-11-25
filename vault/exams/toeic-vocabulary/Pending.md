@@ -20,7 +20,6 @@
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
 | defend | 防御、为……辩护 | 18 |
-| defendant | 被告 | 18 |
 | defense | 防御、辩护、辩方 | 18 |
 | depression | 抑郁、经济萧条 | 02 |
 | desperate | 绝望的、迫切需要的 | 09 |
@@ -31,11 +30,8 @@
 | grief | 悲痛，尤指因失去亲友而产生的悲痛 | 06 |
 | grumpy | 脾气坏的、爱发牢骚的 | 09 |
 | hurricane | 飓风 | 19 |
-| judge | 法官（名词）、判断或评判（动词） | 18 |
-| jury | 陪审团 | 18 |
 | lantern | 灯笼 | 16 |
 | lawsuit | 诉讼、官司 | 18 |
-| lawyer | 律师 | 18 |
 | livestock | 家畜、牲畜 | 16 |
 | make judgments | 作判断、作评价 | 18 |
 | miracle | 奇迹 | 06 |
@@ -56,7 +52,6 @@
 | typhoon | 台风 | 19 |
 | warrant | 授权令，如逮捕令、搜查令 | 18 |
 | wisdom tooth | 智齿 | 19 |
-| witness | 证人（名词）、目击（动词） | 18 |
 | worst | 最差的、最糟糕的 | 14 |
 
 ## 其余待复习
