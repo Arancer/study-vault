@@ -19,8 +19,6 @@
 | clip | 擦碰、轻撞（动词） | 04 |
 | constitute | 构成、组成（动词） | 17 |
 | constitution | 宪法，也可指构成或体质（名词） | 17 |
-| courage | 勇气 | 05 |
-| courageous | 勇敢的、有勇气的 | 05 |
 | custom | 习俗、惯例 | 16 |
 | cyclone | 气旋、热带气旋（热带气象语境） | 19 |
 | defend | 防御、为……辩护 | 18 |
@@ -31,7 +29,6 @@
 | distance | 距离 | 10 |
 | don't bother | 不用费心、不必麻烦 | 18 |
 | draw lots | 抽签 | 15 |
-| endure | 忍受、经受 | 08 |
 | engaged | 订婚的、忙于……的 | 10 |
 | evolution | 演变、进化（名词） | 16 |
 | evolve | 发展、演变、进化（动词） | 16 |
@@ -60,10 +57,8 @@
 | terrify | 使人非常害怕 | 09 |
 | terrifying | 令人恐惧的 | 09 |
 | tornado | 龙卷风 | 19 |
-| treasured | 珍爱的、珍视的 | 17 |
 | trial | 审判、试验、试用 | 18 |
 | typhoon | 台风 | 19 |
-| virtue | 美德、优点 | 13 |
 | warrant | 授权令，如逮捕令、搜查令 | 18 |
 | wisdom tooth | 智齿 | 19 |
 | witness | 证人（名词）、目击（动词） | 18 |
