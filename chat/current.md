@@ -2,7 +2,7 @@
 
 [项目入口](../README.md) · [全库地图](../vault/_atlas.md) · [长期知识](../vault/Home.md)
 
-- 更新日期：2026-11-25（Asia/Tokyo）。
+- 更新日期：2026-11-30（Asia/Tokyo）。
 - 当前阶段：用户已完成本次 EJU。后续化学以[東京理科大学 薬学部 B 方式化学备考](../vault/exams/tus-pharmacy-chemistry/Index.md)为主，目标为生命創薬科学科，并继续练化学计算的速度与熟练度。
 - 用户考后反馈：已尽力作答，化学计算的反应速度和熟练度不足。来源为本对话用户“考完了，尽力写了……”的自述，作为后续训练需求。
 - 学习偏好：简洁、高信息量、容易理解；纸笔手写；一轮尽量给足讲解、变式、易错辨析和统一答案。
@@ -13,11 +13,12 @@
 - 覆盖结果：化学 2/16、生物 1/16，总体有卡及 active 覆盖 3/32（9.38%），有 active 且 stage≥2 为 0/32；P0 27、P1 0、P2 3；无大纲归属卡为 0。覆盖不代表整章齐全或真实掌握。
 - 自检边界：当前版本最新未作废 selfcheck ≥2/3 且来源有效才可 active。用户复习数据来自实际作答，当前有 4 张历史起始 active 卡，上一轮三道题均已批改。
 - 新对话入口：README → chat/current.md → vault/_atlas.md。维护时依次运行 rebuild → atlas → gap → check（含 validate）→ unittest。用户要求 study 时，按 AGENTS 从 P0 查重、取证、draft、自检、准入，再一次提交。
-- 地图日期：默认取最新历史事件的东京日期；本轮出题日期为 2026-11-18。显式日期可用 `atlas --date YYYY-MM-DD`；validate 重放该参数，不依赖当前时间。
+- 地图日期：默认取最新历史事件的东京日期；本轮出题日期为 2026-11-30。显式日期可用 `atlas --date YYYY-MM-DD`；validate 重放该参数，不依赖当前时间。
 - 证据状态：4 张起始卡仍为 drafted，卡片内容待补原件。两份 JASSO 2026 版大纲 HTML 作为 Syllabus 范围依据。筑波术语的年份和参考答案来自 Notion 快照。
 - 上轮：[首轮闭卷练习](../vault/practice/Index.md#2026-11-18-第一轮闭卷练习)三题已批改，两道化学题各用时 1 分钟。第 1 题除法数量级有误且漏按氧原子换算。第 2 题列式正确，首步乘法失误。第 3 题知识正确，日语构成关系已订正。
 - 本轮：[东理药学部 B 方式化学练习](../vault/practice/Index.md#2026-11-18-东理药学部-b-方式化学练习)已批改。第 1 题[思路正确](../vault/practice/events/R-1b5da5bd-562c-4822-9d65-5156f01ed56d.md)，两项数值正确，氧原子数单位需订正，总用时 3 分钟。第 2 题[未完成](../vault/practice/events/R-7d7eece6-8226-4333-bfa8-2c5b85ae13c6.md)，补练从单原子质量到晶胞质量。第 3、4 题[未完成](../vault/exams/tus-pharmacy-chemistry/Practice-2026-11-18.md#本轮作答)，补练中和余量和两步电离的起手式。
 - 待核实：本次 EJU 的正式成绩与逐题结果。
-- 下次 1：用 [CHEM-DENSITY-001](../vault/knowledge/chemistry/CHEM-DENSITY-001.md) 从单个原子质量、晶胞质量写到体积和边长，11 月 19 日复测。
-- 下次 2：11 月 19 日复测 [CHEM-MOL-001](../vault/knowledge/chemistry/CHEM-MOL-001.md)，每一步写出单位，检查最终粒子数。
-- 下次 3：11 月 19 日复测 [BIO-NA-001](../vault/knowledge/biology/BIO-NA-001.md)，用一句日语比较 DNA 和 RNA 的构成。
+- 当前待答：[11 月 30 日化学・生物 8 题](../vault/practice/Practice-2026-11-30.md)，会话 `S-20261130-859d8dce`。C1/C2/B1/B2 已追加 question，均 pending；C3/C4/B3/B4 为页内拓展，未绑定知识卡。未生成 review，正确数、阶段和复测日期不变。化学覆盖粒子数、晶胞反推原子数、缓冲液、糖水解与发酵；生物覆盖核酸、氢键、酶抑制、免疫记忆。答案统一在文末，核对后重做须如实记 assisted。
+- 下次 1：批改 C2，复测 [CHEM-DENSITY-001](../vault/knowledge/chemistry/CHEM-DENSITY-001.md)，检查 nm→cm 后立方、晶胞质量与单原子质量的关系。
+- 下次 2：批改 C1，复测 [CHEM-MOL-001](../vault/knowledge/chemistry/CHEM-MOL-001.md)，核对所数的是氮原子还是氧原子；随后检查 C3/C4 的反应关系与计算。
+- 下次 3：批改 B1/B2，复测 [BIO-NA-001](../vault/knowledge/biology/BIO-NA-001.md) 和 [BIO-DNA-002](../vault/knowledge/biology/BIO-DNA-002.md)；再检查 B3 数据依据和 B4 日文因果表达。

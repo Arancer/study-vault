@@ -12,13 +12,13 @@ tags:
 - EJU
 - chemistry
 updated: '2026-11-02'
-review_asked_count: 2
+review_asked_count: 3
 review_answered_count: 1
 review_correct_count: 0
 review_wrong_count: 0
 review_assisted_count: 1
 review_skipped_count: 1
-review_pending_count: 0
+review_pending_count: 1
 review_qualified_count: 0
 review_stage: 0
 review_next_review: '2026-11-19'

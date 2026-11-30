@@ -5,19 +5,20 @@ title: 双链 DNA 的碱基配对与氢键
 subject: biology
 status: active
 revision: 1
-syllabus: [BIO-03]
+syllabus:
+- BIO-03
 priority: 3
 tags:
 - EJU
 - biology
 updated: '2026-11-02'
-review_asked_count: 0
+review_asked_count: 1
 review_answered_count: 0
 review_correct_count: 0
 review_wrong_count: 0
 review_assisted_count: 0
 review_skipped_count: 0
-review_pending_count: 0
+review_pending_count: 1
 review_qualified_count: 0
 review_stage: 0
 review_next_review: null
@@ -28,7 +29,7 @@ review_recent_results: []
 review_mastery: new
 provenance: drafted
 source_refs: []
-provenance_note: "AI 整理起始卡；待补证据"
+provenance_note: AI 整理起始卡；待补证据
 ---
 # 双链 DNA 的碱基配对与氢键
 
